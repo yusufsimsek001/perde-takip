@@ -83,45 +83,19 @@ export function visibleDimensions(type: WindowType): DimensionField[] {
 // Cam balkon panelleri
 // ---------------------------------------------------------------------------
 
-/**
- * Panelin hesapta kullanılacak eni.
- * Açılış penceresinde girilen en, firma ayarındaki kadar (varsayılan 1,5 cm) eksik hesaplanır.
- */
-export function effectivePanelWidth(
-  panel: GlassPanel,
-  settings: MeasurementSettings = DEFAULT_SETTINGS,
-): number | null {
-  if (panel.width === null) return null;
-  if (!panel.isOpening) return panel.width;
-  return round2(panel.width - settings.openingPanelDeductionCm);
-}
-
-/** Açılış penceresi için panelin altına düşen otomatik not. Açılış değilse null. */
-export function openingPanelAutoNote(
-  panel: GlassPanel,
-  settings: MeasurementSettings = DEFAULT_SETTINGS,
-): string | null {
+/** Açılış penceresi için panelin altında gösterilen not. Açılış değilse null. */
+export function openingPanelNote(panel: GlassPanel): string | null {
   if (!panel.isOpening) return null;
-  const d = formatCm(settings.openingPanelDeductionCm);
-  if (panel.width === null) {
-    return `Açılış penceresi: en ${d} cm eksik hesaplanacak.`;
-  }
-  return `Açılış penceresi: girilen ${formatCm(panel.width)} cm, ${d} cm düşülerek ${formatCm(
-    effectivePanelWidth(panel, settings),
-  )} cm hesaplandı.`;
+  return 'Açılış penceresi: cam balkon buradan açılıyor.';
 }
 
-/** Cam balkonun toplam (hesaplanan) eni. Eksik panel varsa null. */
-export function glassBalconyTotalWidth(
-  panels: GlassPanel[],
-  settings: MeasurementSettings = DEFAULT_SETTINGS,
-): number | null {
+/** Cam balkonun toplam eni (panel enlerinin toplamı). Eksik panel varsa null. */
+export function glassBalconyTotalWidth(panels: GlassPanel[]): number | null {
   if (panels.length === 0) return null;
   let sum = 0;
   for (const p of panels) {
-    const w = effectivePanelWidth(p, settings);
-    if (w === null) return null;
-    sum += w;
+    if (p.width === null) return null;
+    sum += p.width;
   }
   return round2(sum);
 }
@@ -136,7 +110,7 @@ export interface MissingItem {
   message: string;
 }
 
-export type WarningCode = 'skewed_wall' | 'narrow_gap' | 'triple_rod_layers' | 'opening_panel';
+export type WarningCode = 'skewed_wall' | 'narrow_gap' | 'triple_rod_layers';
 
 export interface MeasurementWarning {
   code: WarningCode;
@@ -189,16 +163,6 @@ export function checkWindow(
         missing.push({ key: `panel:${p.id}:height`, message: `${i + 1}. panelin yüksekliği girilmedi` });
       }
     });
-    const openings = w.panels.filter((p) => p.isOpening).length;
-    if (openings > 0) {
-      warnings.push({
-        code: 'opening_panel',
-        message: `${openings} açılış penceresinde en ${formatCm(
-          settings.openingPanelDeductionCm,
-        )} cm eksik hesaplandı.`,
-        fields: w.panels.filter((p) => p.isOpening).map((p) => `panel:${p.id}:width`),
-      });
-    }
   }
 
   if (w.rod.situation === null) {

@@ -4,9 +4,8 @@ import {
   createLayer,
   createPanel,
   createWindow,
-  effectivePanelWidth,
   glassBalconyTotalWidth,
-  openingPanelAutoNote,
+  openingPanelNote,
 } from './measurement';
 import type { WindowMeasurement } from './model';
 import { formatCm, parseCm } from './units';
@@ -50,25 +49,22 @@ describe('parseCm', () => {
 });
 
 describe('cam balkon açılış penceresi', () => {
-  it('açılış penceresinde en 1,5 cm eksik hesaplanır', () => {
+  it('açılış penceresinde ölçüden düşüm yapılmaz, yalnızca not gösterilir', () => {
     const p = { ...createPanel('p1'), width: 80, height: 150, isOpening: true };
-    expect(effectivePanelWidth(p)).toBe(78.5);
-    expect(openingPanelAutoNote(p)).toBe(
-      'Açılış penceresi: girilen 80 cm, 1,5 cm düşülerek 78,5 cm hesaplandı.',
-    );
+    expect(p.width).toBe(80);
+    expect(openingPanelNote(p)).toBe('Açılış penceresi: cam balkon buradan açılıyor.');
   });
-  it('normal panelde düşüm yapılmaz ve not çıkmaz', () => {
+  it('normal panelde not çıkmaz', () => {
     const p = { ...createPanel('p1'), width: 80, height: 150 };
-    expect(effectivePanelWidth(p)).toBe(80);
-    expect(openingPanelAutoNote(p)).toBeNull();
+    expect(openingPanelNote(p)).toBeNull();
   });
-  it('toplam en düşümü içerir', () => {
+  it('toplam en panel enlerinin toplamıdır', () => {
     const panels = [
       { ...createPanel('a'), width: 80, height: 150 },
       { ...createPanel('b'), width: 80, height: 150, isOpening: true },
       { ...createPanel('c'), width: 80, height: 150 },
     ];
-    expect(glassBalconyTotalWidth(panels)).toBe(238.5);
+    expect(glassBalconyTotalWidth(panels)).toBe(240);
   });
   it('panel ekle önceki panelin ölçülerini kopyalar, açılış işaretini kopyalamaz', () => {
     const prev = { ...createPanel('a'), width: 80, height: 150, isOpening: true };

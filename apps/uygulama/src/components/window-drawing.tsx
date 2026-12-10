@@ -1,5 +1,4 @@
 import {
-  effectivePanelWidth,
   formatCm,
   type DimensionField,
   type MeasurementSettings,
@@ -53,7 +52,7 @@ export function WindowDrawing({
           <Path d="M10 20 H390 V34 Q385 40 378 40 H22 Q15 40 10 34 Z" fill="#CFC6B6" stroke={colors.drawingLine} strokeWidth={1} />
 
           {isGlass ? (
-            <GlassPanels window={w} activeKey={activeKey} missingKeys={missingKeys} onSelect={onSelect} settings={settings} />
+            <GlassPanels window={w} activeKey={activeKey} missingKeys={missingKeys} onSelect={onSelect} />
           ) : (
             <>
               {/* Pencere / kapı */}
@@ -207,13 +206,11 @@ function GlassPanels({
   activeKey,
   missingKeys,
   onSelect,
-  settings,
 }: {
   window: WindowMeasurement;
   activeKey: string | null;
   missingKeys: Set<string>;
   onSelect: (key: string) => void;
-  settings: MeasurementSettings;
 }) {
   const n = w.panels.length;
   if (n === 0) {
@@ -233,7 +230,6 @@ function GlassPanels({
         const key = `panel:${p.id}:width`;
         const active = activeKey === key || activeKey === `panel:${p.id}:height`;
         const missing = missingKeys.has(key) || missingKeys.has(`panel:${p.id}:height`);
-        const eff = effectivePanelWidth(p, settings);
         return (
           <G key={p.id} onPress={() => onSelect(key)}>
             <Rect
@@ -259,11 +255,11 @@ function GlassPanels({
               {i + 1}
             </SvgText>
             <SvgText x={x + pw / 2} y={275} fontSize={11} fontWeight="bold" fill={colors.text} textAnchor="middle">
-              {eff !== null ? formatCm(eff) : '—'}
+              {p.width !== null ? formatCm(p.width) : '—'}
             </SvgText>
             {p.isOpening ? (
               <SvgText x={x + pw / 2} y={250} fontSize={10} fill={colors.accent} textAnchor="middle">
-                açılış −{formatCm(settings.openingPanelDeductionCm)}
+                AÇILIŞ
               </SvgText>
             ) : null}
           </G>

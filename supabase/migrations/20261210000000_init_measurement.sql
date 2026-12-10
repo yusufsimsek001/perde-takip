@@ -151,9 +151,9 @@ create table glass_panel (
   company_id uuid not null references company(id) default current_company_id(),
   window_id uuid not null references window_measurement(id),
   sort_order int not null,
-  width numeric(7,2),        -- girilen en; açılış düşümü hesapta uygulanır
+  width numeric(7,2),
   height numeric(7,2),
-  is_opening boolean not null default false,
+  is_opening boolean not null default false, -- açılış penceresi: yalnızca işaret, düşüm yok
   note text not null default ''
 );
 

@@ -110,7 +110,7 @@ export interface GlassPanel {
   /** Girilen en (cm). Açılış penceresinde düşüm ayrıca hesaplanır. */
   width: number | null;
   height: number | null;
-  /** Açılış penceresi mi? İşaretliyse en 1,5 cm eksik hesaplanır. */
+  /** Açılış penceresi (açılan kanat) mi? Yalnızca işaret ve not; ölçüden düşüm yapılmaz. */
   isOpening: boolean;
   note: string;
 }
@@ -177,15 +177,12 @@ export interface WindowMeasurement {
 export interface MeasurementSettings {
   /** Sol/sağ yükseklik farkı bu değeri aşarsa "yamuk duvar" uyarısı (cm). */
   skewThresholdCm: number;
-  /** Cam balkon açılış penceresinde düşülecek miktar (cm). */
-  openingPanelDeductionCm: number;
   /** Katman türüne göre varsayılan pile oranı. */
   defaultPleatRatios: Partial<Record<LayerKind, number>>;
 }
 
 export const DEFAULT_SETTINGS: MeasurementSettings = {
   skewThresholdCm: 2,
-  openingPanelDeductionCm: 1.5,
   defaultPleatRatios: { tul: 3, fon: 2.5, gunesik: 2.5 },
 };
 

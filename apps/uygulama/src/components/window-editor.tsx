@@ -9,7 +9,7 @@ import {
   formatCm,
   glassBalconyTotalWidth,
   isPleatedLayer,
-  openingPanelAutoNote,
+  openingPanelNote,
   requiredDimensions,
   visibleDimensions,
   type DoorSide,
@@ -159,7 +159,7 @@ export function WindowEditor({ window: w, wide }: { window: WindowMeasurement; w
         <Muted>Panelleri soldan sağa sırayla ekleyin. Yeni panel bir öncekinin ölçüsüyle gelir.</Muted>
       ) : null}
       {w.panels.map((p, i) => {
-        const autoNote = openingPanelAutoNote(p, settings.measurement);
+        const autoNote = openingPanelNote(p);
         const wKey = `panel:${p.id}:width`;
         const hKey = `panel:${p.id}:height`;
         return (
@@ -194,7 +194,7 @@ export function WindowEditor({ window: w, wide }: { window: WindowMeasurement; w
             </View>
             <Toggle
               testID={`panel-${i}-opening`}
-              label={`Açılış penceresi (en ${formatCm(settings.measurement.openingPanelDeductionCm)} cm eksik hesaplanır)`}
+              label="Açılış penceresi (buradan açılıyor)"
               value={p.isOpening}
               onChange={(v) => updatePanel(w.id, p.id, { isOpening: v })}
             />
@@ -209,7 +209,7 @@ export function WindowEditor({ window: w, wide }: { window: WindowMeasurement; w
       })}
       {w.panels.length > 0 ? (
         <Text style={styles.total}>
-          Toplam hesaplanan en: {formatCm(glassBalconyTotalWidth(w.panels, settings.measurement)) || '—'} cm
+          Toplam en: {formatCm(glassBalconyTotalWidth(w.panels)) || '—'} cm
         </Text>
       ) : null}
     </Card>

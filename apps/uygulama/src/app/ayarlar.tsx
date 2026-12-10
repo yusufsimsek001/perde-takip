@@ -10,7 +10,6 @@ export default function SettingsScreen() {
   const settings = useStore((s) => s.settings);
   const update = useStore((s) => s.updateSettings);
   const [threshold, setThreshold] = useState(formatCm(settings.measurement.skewThresholdCm));
-  const [deduction, setDeduction] = useState(formatCm(settings.measurement.openingPanelDeductionCm));
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.inner}>
@@ -35,18 +34,6 @@ export default function SettingsScreen() {
             setThreshold(t);
             const r = parseCm(t);
             if (r.ok && r.value !== null) update({ measurement: { ...settings.measurement, skewThresholdCm: r.value } });
-          }}
-        />
-        <TextField
-          label="Cam balkon açılış penceresi düşümü (cm)"
-          value={deduction}
-          inputMode="decimal"
-          keyboardType="decimal-pad"
-          onChangeText={(t) => {
-            setDeduction(t);
-            const r = parseCm(t);
-            if (r.ok && r.value !== null)
-              update({ measurement: { ...settings.measurement, openingPanelDeductionCm: r.value } });
           }}
         />
         <Muted>
