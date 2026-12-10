@@ -1,0 +1,14 @@
+{
+  "name": "perde-takip",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "web": "npm --workspace uygulama run web",
+    "start": "npm --workspace uygulama run start",
+    "test": "npm --workspace @perde/core run test",
+    "typecheck": "npm --workspace @perde/core run typecheck && npm --workspace uygulama run typecheck"
+  }
+}
