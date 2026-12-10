@@ -3,8 +3,11 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
+import { SyncBadge } from '@/components/sync-badge';
 import { Button, Card, Muted, Notice, TextField } from '@/components/ui';
+import { usePermissions, useSession } from '@/store/session';
 import { addressesOf, searchCustomers, useStore } from '@/store/store';
+import { useSyncStatus } from '@/sync/engine';
 import { colors, radius, space } from '@/theme';
 
 export default function CustomersScreen() {
@@ -21,11 +24,36 @@ export default function CustomersScreen() {
   const loadSample = useStore((s) => s.loadSample);
   const results = useMemo(() => searchCustomers(data, query), [data, query]);
   const isEmpty = Object.keys(data.customers).length === 0;
+  const status = useSession((s) => s.status);
+  const membership = useSession((s) => s.membership);
+  const perms = usePermissions();
+  const lastConflicts = useSyncStatus((s) => s.lastConflicts);
+  const local = status === 'local';
+
+  if (!perms.canReadCustomers) {
+    return (
+      <View style={styles.page}>
+        <View style={styles.inner}>
+          <Header companyName={membership?.companyName} fullName={membership?.fullName} />
+          <Notice tone="info">
+            Atölye rolündeki kullanıcılar müşteri ve ölçü bilgilerini görmez. İş emri ekranı sonraki sürümde gelecek.
+          </Notice>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.page}>
       <View style={styles.inner}>
-        {!data.settings.userName ? (
+        <Header companyName={membership?.companyName} fullName={membership?.fullName} />
+        {lastConflicts > 0 ? (
+          <Notice tone="warn">
+            Gönderdiğiniz {lastConflicts} kayıt, siz düzenlerken başka biri tarafından da değiştirilmiş. Sizin
+            değerleriniz kaybolmadı; işletme sahibi / satış onayına gönderildi.
+          </Notice>
+        ) : null}
+        {local && !data.settings.userName ? (
           <Pressable onPress={() => router.push('/ayarlar')}>
             <Notice tone="info">Ölçüyü alan kişinin adını girmek için dokunun (Ayarlar).</Notice>
           </Pressable>
@@ -40,23 +68,39 @@ export default function CustomersScreen() {
               autoCorrect={false}
             />
           </View>
-          <Button title="+ Yeni müşteri" onPress={() => router.push('/musteri/yeni')} testID="new-customer" />
-          <Button title="Ayarlar" variant="secondary" onPress={() => router.push('/ayarlar')} />
+          {perms.canWriteMeasurements ? (
+            <Button title="+ Yeni müşteri" onPress={() => router.push('/musteri/yeni')} testID="new-customer" />
+          ) : null}
+        </View>
+        <View style={styles.navRow}>
+          {perms.canManageTeam ? (
+            <Button small variant="secondary" title="Ekip ve şubeler" onPress={() => router.push('/ekip')} />
+          ) : null}
+          {perms.canSeeConflicts ? (
+            <Button small variant="secondary" title="Çakışan ölçüler" onPress={() => router.push('/cakismalar')} />
+          ) : null}
+          <Button small variant="secondary" title="Ayarlar" onPress={() => router.push('/ayarlar')} />
         </View>
 
         {isEmpty ? (
           <Card style={{ alignItems: 'flex-start' }}>
             <Text style={styles.emptyTitle}>Henüz müşteri yok</Text>
-            <Muted>“Yeni müşteri” ile başlayın ya da ekranı denemek için örnek bir müşteri ekleyin.</Muted>
-            <Button
-              variant="secondary"
-              title="Örnek müşteri ekle"
-              testID="load-sample"
-              onPress={() => {
-                const id = loadSample();
-                router.push(`/musteri/${id}`);
-              }}
-            />
+            {local ? (
+              <>
+                <Muted>“Yeni müşteri” ile başlayın ya da ekranı denemek için örnek bir müşteri ekleyin.</Muted>
+                <Button
+                  variant="secondary"
+                  title="Örnek müşteri ekle"
+                  testID="load-sample"
+                  onPress={() => {
+                    const id = loadSample();
+                    router.push(`/musteri/${id}`);
+                  }}
+                />
+              </>
+            ) : (
+              <Muted>“Yeni müşteri” ile başlayın. Ekibin eklediği müşteriler burada otomatik görünür.</Muted>
+            )}
           </Card>
         ) : (
           <FlatList
@@ -88,7 +132,22 @@ export default function CustomersScreen() {
   );
 }
 
+function Header({ companyName, fullName }: { companyName?: string; fullName?: string }) {
+  return (
+    <View style={styles.header}>
+      <View style={{ flex: 1 }}>
+        {companyName ? <Text style={styles.company}>{companyName}</Text> : null}
+        {fullName ? <Muted>{fullName}</Muted> : null}
+      </View>
+      <SyncBadge />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  company: { fontSize: 18, fontWeight: '700', color: colors.text },
+  navRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   page: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, width: '100%', maxWidth: 900, alignSelf: 'center', padding: space.lg, gap: space.lg },
   topRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center', flexWrap: 'wrap' },

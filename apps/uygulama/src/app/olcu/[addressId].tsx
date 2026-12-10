@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 
 import { Button, Muted, Notice, StatusBadge, TextField } from '@/components/ui';
 import { WindowEditor } from '@/components/window-editor';
+import { usePermissions, useSession } from '@/store/session';
 import { roomsOf, useStore, windowsOf } from '@/store/store';
 import { colors, radius, space } from '@/theme';
 
@@ -31,6 +32,8 @@ export default function MeasureScreen() {
   const addWindow = useStore((s) => s.addWindow);
   const addRoom = useStore((s) => s.addRoom);
   const removeWindow = useStore((s) => s.removeWindow);
+  const canWrite = usePermissions().canWriteMeasurements;
+  const local = useSession((s) => s.status === 'local');
 
   const allWindows = useMemo(() => rooms.flatMap((r) => windowsByRoom[r.id] ?? []), [rooms, windowsByRoom]);
   const selected = allWindows.find((w) => w.id === pencere) ?? allWindows[0];
@@ -63,33 +66,38 @@ export default function MeasureScreen() {
           {(windowsByRoom[r.id] ?? []).map((w) => (
             <WindowListItem key={w.id} window={w} selected={selected?.id === w.id} onPress={() => select(w.id)} />
           ))}
-          <View style={styles.wrap}>
+          {canWrite ? <View style={styles.wrap}>
             <Button small variant="ghost" title="+ Pencere" onPress={() => add(r.id, 'normal')} />
             <Button small variant="ghost" title="+ Balkon kapısı" onPress={() => add(r.id, 'balcony_door')} />
             <Button small variant="ghost" title="+ Cam balkon" onPress={() => add(r.id, 'glass_balcony')} />
-          </View>
+          </View> : null}
         </View>
       ))}
-      <QuickRoom onAdd={(name) => addRoom(addressId, name)} />
+      {canWrite ? <QuickRoom onAdd={(name) => addRoom(addressId, name)} /> : null}
     </View>
   );
 
   const editor = selected ? (
     <View style={{ gap: space.lg }}>
-      {!userName ? (
+      {!canWrite ? <Notice tone="info">Ölçüleri yalnızca görüntüleyebilirsiniz.</Notice> : null}
+      {local && !userName ? (
         <Pressable onPress={() => router.push('/ayarlar')}>
           <Notice tone="warn">Ölçüyü alan kişinin adı girilmemiş. Girmek için dokunun.</Notice>
         </Pressable>
       ) : null}
-      <WindowEditor key={selected.id} window={selected} wide={twoColumn} />
-      <Button
-        variant="danger"
-        title="Bu pencereyi sil"
-        onPress={() => {
-          removeWindow(selected.id);
-          router.setParams({ pencere: undefined });
-        }}
-      />
+      <View pointerEvents={canWrite ? 'auto' : 'none'}>
+        <WindowEditor key={selected.id} window={selected} wide={twoColumn} />
+      </View>
+      {canWrite ? (
+        <Button
+          variant="danger"
+          title="Bu pencereyi sil"
+          onPress={() => {
+            removeWindow(selected.id);
+            router.setParams({ pencere: undefined });
+          }}
+        />
+      ) : null}
     </View>
   ) : (
     <View style={{ gap: space.md }}>

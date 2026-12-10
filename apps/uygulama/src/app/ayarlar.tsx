@@ -2,27 +2,68 @@ import { formatCm, parseCm } from '@perde/core';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { Card, Muted, SectionTitle, TextField } from '@/components/ui';
-import { useStore } from '@/store/store';
+import { SyncBadge } from '@/components/sync-badge';
+import { Button, Card, Muted, Notice, SectionTitle, TextField } from '@/components/ui';
+import { ROLE_LABELS, backend } from '@/server';
+import { useSession } from '@/store/session';
+import { pendingCount, useStore } from '@/store/store';
 import { colors, space } from '@/theme';
 
 export default function SettingsScreen() {
   const settings = useStore((s) => s.settings);
   const update = useStore((s) => s.updateSettings);
   const [threshold, setThreshold] = useState(formatCm(settings.measurement.skewThresholdCm));
+  const status = useSession((s) => s.status);
+  const user = useSession((s) => s.user);
+  const membership = useSession((s) => s.membership);
+  const signOut = useSession((s) => s.signOut);
+  const pending = useStore(pendingCount);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.inner}>
-      <Card>
-        <SectionTitle>Bu cihazı kullanan</SectionTitle>
-        <TextField
-          label="Ölçüyü alan kişinin adı"
-          value={settings.userName}
-          testID="user-name"
-          onChangeText={(t) => update({ userName: t })}
-        />
-        <Muted>Giriş sistemi eklenince bu bilgi kullanıcı hesabından gelecek.</Muted>
-      </Card>
+      {status === 'local' ? (
+        <Card>
+          <SectionTitle>Bu cihazı kullanan</SectionTitle>
+          <TextField
+            label="Ölçüyü alan kişinin adı"
+            value={settings.userName}
+            testID="user-name"
+            onChangeText={(t) => update({ userName: t })}
+          />
+          <Muted>
+            Sunucu bağlantısı ayarlanmadığı için uygulama yerel modda: giriş yok, veriler yalnızca bu cihazda.
+          </Muted>
+        </Card>
+      ) : (
+        <Card>
+          <SectionTitle right={<SyncBadge />}>Hesap</SectionTitle>
+          <Muted>
+            {membership?.fullName} · {user?.email}
+          </Muted>
+          <Muted>
+            {membership?.companyName} · {membership?.roles.map((r) => ROLE_LABELS[r]).join(', ')}
+          </Muted>
+          <Muted>Sunucu: {backend?.name}</Muted>
+          {confirmSignOut ? (
+            <>
+              <Notice tone={pending > 0 ? 'danger' : 'info'}>
+                {pending > 0
+                  ? `${pending} kayıt henüz sunucuya gönderilmedi. Çıkış yaparsanız bu kayıtlar kaybolur. İnternete bağlanıp eşitlenmesini bekleyin.`
+                  : 'Çıkışta bu cihazdaki firma verileri silinir; tekrar giriş yapınca sunucudan yeniden gelir.'}
+              </Notice>
+              <Button
+                variant="danger"
+                title={pending > 0 ? 'Yine de çıkış yap' : 'Çıkış yap'}
+                onPress={() => void signOut()}
+              />
+              <Button variant="ghost" title="Vazgeç" onPress={() => setConfirmSignOut(false)} />
+            </>
+          ) : (
+            <Button variant="secondary" title="Çıkış yap" onPress={() => setConfirmSignOut(true)} testID="sign-out" />
+          )}
+        </Card>
+      )}
       <Card>
         <SectionTitle>Ölçü kuralları</SectionTitle>
         <TextField

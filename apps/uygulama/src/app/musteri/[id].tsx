@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useShallow } from 'zustand/react/shallow';
 
 import { Button, Card, Muted, SectionTitle, StatusBadge, TextField } from '@/components/ui';
+import { usePermissions } from '@/store/session';
 import { addressesOf, roomsOf, useStore, windowsOf } from '@/store/store';
 import { colors, radius, space } from '@/theme';
 
@@ -18,6 +19,7 @@ export default function CustomerScreen() {
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState('');
   const [text, setText] = useState('');
+  const canWrite = usePermissions().canWriteMeasurements;
 
   if (!customer) {
     return (
@@ -47,7 +49,7 @@ export default function CustomerScreen() {
         <AddressBlock key={a.id} address={a} />
       ))}
 
-      {adding ? (
+      {!canWrite ? null : adding ? (
         <Card>
           <SectionTitle>Yeni adres</SectionTitle>
           <TextField label="Etiket" placeholder="Ev, yazlık, iş yeri" value={label} onChangeText={setLabel} />
@@ -77,6 +79,7 @@ function AddressBlock({ address }: { address: Address }) {
   const rooms = useStore(useShallow((s) => roomsOf(s, address.id)));
   const addRoom = useStore((s) => s.addRoom);
   const [custom, setCustom] = useState('');
+  const canWrite = usePermissions().canWriteMeasurements;
 
   return (
     <Card>
@@ -101,7 +104,7 @@ function AddressBlock({ address }: { address: Address }) {
         <RoomBlock key={r.id} roomId={r.id} addressId={address.id} />
       ))}
 
-      <View style={{ gap: space.sm }}>
+      {canWrite ? <View style={{ gap: space.sm }}>
         <Muted>Oda ekle:</Muted>
         <View style={styles.wrap}>
           {ROOM_SUGGESTIONS.map((n) => (
@@ -122,7 +125,7 @@ function AddressBlock({ address }: { address: Address }) {
             }}
           />
         </View>
-      </View>
+      </View> : null}
     </Card>
   );
 }
@@ -132,13 +135,14 @@ function RoomBlock({ roomId, addressId }: { roomId: string; addressId: string })
   const windows = useStore(useShallow((s) => windowsOf(s, roomId)));
   const settings = useStore((s) => s.settings.measurement);
   const addWindow = useStore((s) => s.addWindow);
+  const canWrite = usePermissions().canWriteMeasurements;
   if (!room) return null;
 
   return (
     <View style={styles.room}>
       <View style={styles.roomHeader}>
         <Text style={styles.roomName}>{room.name}</Text>
-        <Button
+        {canWrite ? <Button
           small
           variant="secondary"
           title="+ Pencere"
@@ -146,7 +150,7 @@ function RoomBlock({ roomId, addressId }: { roomId: string; addressId: string })
             const wid = addWindow(roomId);
             router.push(`/olcu/${addressId}?pencere=${wid}`);
           }}
-        />
+        /> : null}
       </View>
       {windows.length === 0 ? <Muted>Pencere yok.</Muted> : null}
       {windows.map((w) => {

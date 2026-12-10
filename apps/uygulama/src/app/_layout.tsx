@@ -4,25 +4,36 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { useSession } from '@/store/session';
 import { useHydrated } from '@/store/store';
+import { useSyncRunner } from '@/sync/runner';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const hydrated = useHydrated();
+  const status = useSession((s) => s.status);
+  const init = useSession((s) => s.init);
+
+  useEffect(() => init(), [init]);
+  useSyncRunner();
+
+  const loading = !hydrated || status === 'loading';
 
   useEffect(() => {
-    if (hydrated) SplashScreen.hideAsync().catch(() => {});
-  }, [hydrated]);
+    if (!loading) SplashScreen.hideAsync().catch(() => {});
+  }, [loading]);
 
-  if (!hydrated) {
+  if (loading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
         <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
+
+  const appReady = status === 'local' || status === 'ready';
 
   return (
     <>
@@ -36,11 +47,21 @@ export default function RootLayout() {
           headerBackTitle: 'Geri',
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Perde Defteri' }} />
-        <Stack.Screen name="musteri/yeni" options={{ title: 'Yeni müşteri' }} />
-        <Stack.Screen name="musteri/[id]" options={{ title: 'Müşteri' }} />
-        <Stack.Screen name="olcu/[addressId]" options={{ title: 'Ölçü' }} />
-        <Stack.Screen name="ayarlar" options={{ title: 'Ayarlar' }} />
+        <Stack.Protected guard={appReady}>
+          <Stack.Screen name="index" options={{ title: 'Perde Defteri' }} />
+          <Stack.Screen name="musteri/yeni" options={{ title: 'Yeni müşteri' }} />
+          <Stack.Screen name="musteri/[id]" options={{ title: 'Müşteri' }} />
+          <Stack.Screen name="olcu/[addressId]" options={{ title: 'Ölçü' }} />
+          <Stack.Screen name="ayarlar" options={{ title: 'Ayarlar' }} />
+          <Stack.Screen name="ekip" options={{ title: 'Ekip ve şubeler' }} />
+          <Stack.Screen name="cakismalar" options={{ title: 'Çakışan ölçüler' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="giris" options={{ title: 'Giriş', headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'noCompany'}>
+          <Stack.Screen name="kurulum" options={{ title: 'Firma kurulumu' }} />
+        </Stack.Protected>
       </Stack>
     </>
   );

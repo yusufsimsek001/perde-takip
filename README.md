@@ -5,13 +5,31 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 
 ## Durum
 
-İlk adım: **ölçü ekranı** (müşteri → adres → oda → pencere).
+**Ölçü ekranı** (müşteri → adres → oda → pencere):
 
-- Pencere tipleri: normal, balkon kapısı (açılma yönü), cam balkon (panel panel; açılış penceresi işaretlenir, çizimde ve panelin altında not olarak görünür, ölçüden düşüm yapılmaz).
+- Pencere tipleri: normal, balkon kapısı (açılma yönü), cam balkon (panel panel; açılış penceresi işaretlenir, ölçüden düşüm yapılmaz).
 - Çizim üzerinde harfli ölçüler: A en, B/C yükseklik sol/sağ, D/E kartonpiyer aralığı sol/sağ (duvardan kartonpiyere yatay mesafe), F/G kartonpiyer yüksekliği sol/sağ.
-- Korniş durumu (yok – biz takacağız / mevcut; tekli, ikili, üçlü, demir, ray, motorlu), aparat, katmanlar (tül, fon, stor, plise, zebra, jaluzi, güneşlik) ve pile oranı, not, fotoğraf.
-- Ölçüyü alan kişi ve tarih otomatik yazılır. Eksik alan varsa pencere "Eksik" görünür; sol/sağ yükseklik farkı eşiği aşarsa "yamuk duvar" uyarısı çıkar.
-- Veriler şimdilik cihazda saklanır (internetsiz çalışır). Sunucu (Supabase) bağlantısı sonraki adımda; şema `supabase/migrations` altında hazır.
+- Korniş durumu, aparat, katmanlar ve pile oranı, not, fotoğraf; ölçüyü alan kişi ve tarih otomatik. Eksik alan ve yamuk duvar uyarısı.
+
+**Sunucu, giriş ve eşitleme:**
+
+- E-posta + şifre ile giriş. İlk kullanıcı firmayı kurar ve işletme sahibi olur; şube ekler, ekibi e-postayla davet eder.
+- Roller: işletme sahibi, satış, usta/montaj, muhasebe, atölye. Sahip ve muhasebe tüm şubeleri, diğerleri kendi şubelerini görür; muhasebe ölçüyü yalnızca okur, atölye müşteri verisi görmez. Kurallar veritabanında (RLS) uygulanır.
+- Veriler önce cihaza yazılır, internet varken arka planda eşitlenir. Aynı pencere iki kişi tarafından farklı sürümler üzerinden değiştirilirse hiçbiri ezilmez; "Çakışan ölçüler" ekranında sahip/satış karar verir.
+- Fotoğraflar şimdilik yalnızca çekildiği cihazda; sunucuya yükleme sonraki adım.
+- Sunucu ayarlanmazsa uygulama yerel modda çalışır (giriş yok, veri yalnızca cihazda).
+
+## Sunucu kurulumu (Supabase, ücretsiz plan)
+
+1. [supabase.com](https://supabase.com) üzerinde proje açın (bölge: Frankfurt / eu-central-1).
+2. **SQL Editor**'de `supabase/migrations/20261210000000_init.sql` dosyasının içeriğini çalıştırın
+   (ya da Supabase CLI ile: `npx supabase link` → `npx supabase db push`).
+3. **Authentication → Providers → Email** açık olsun. Pilotta e-posta onayını kapatmak isterseniz "Confirm email" seçeneğini kapatın.
+4. **Project Settings → API** sayfasındaki adres ve anahtarı `apps/uygulama/.env` dosyasına yazın
+   (`apps/uygulama/.env.example` dosyasını kopyalayın).
+
+Uygulamadaki sunucuya özel kodun tamamı `apps/uygulama/src/server/supabase.ts` dosyasındadır; başka bir
+sağlayıcıya veya kendi sunucumuza geçişte yalnızca bu dosya ve `auth` fonksiyonlarının karşılığı değişir.
 
 ## Klasörler
 
@@ -19,7 +37,8 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 | --- | --- |
 | `apps/uygulama` | Expo uygulaması (web + iOS + Android), ekranlar `src/app` altında |
 | `packages/core` | Ölçü kuralları, veri modeli, cm ayrıştırma; testli, hem cihazda hem sunucuda kullanılacak |
-| `supabase/migrations` | PostgreSQL şeması ve firma bazlı satır güvenliği (RLS) |
+| `supabase/migrations` | PostgreSQL şeması, firma/şube bazlı satır güvenliği (RLS), eşitleme işlemleri |
+| `supabase/tests` | Veritabanı güvenlik testleri (rol, şube ve firma ayrımı) |
 
 ## Çalıştırma
 
@@ -27,6 +46,7 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 npm install
 npm run web        # tarayıcıda açar
 npm start          # telefonda/tablette Expo Go ile QR kodu okutun
-npm test           # ölçü kuralı testleri
+npm test           # ölçü ve eşitleme kuralı testleri
+supabase/tests/run.sh  # veritabanı güvenlik testleri (yerel PostgreSQL gerekir)
 npm run typecheck
 ```

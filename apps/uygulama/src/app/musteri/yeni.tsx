@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Muted, SectionTitle, TextField, Toggle } from '@/components/ui';
+import { Button, Card, Choice, Muted, SectionTitle, TextField, Toggle } from '@/components/ui';
+import { useSession, useWritableBranches } from '@/store/session';
 import { useStore } from '@/store/store';
 import { colors, space } from '@/theme';
 
@@ -17,8 +18,12 @@ export default function NewCustomerScreen() {
   const [district, setDistrict] = useState('');
   const [city, setCity] = useState('');
   const [kvkk, setKvkk] = useState(false);
+  const local = useSession((s) => s.status === 'local');
+  const branches = useWritableBranches();
+  const [branchId, setBranchId] = useState<string | null>(branches.length === 1 ? branches[0]!.id : null);
 
-  const canSave = name.trim().length > 1 && phone.replace(/\D/g, '').length >= 7;
+  const canSave =
+    name.trim().length > 1 && phone.replace(/\D/g, '').length >= 7 && (local || branchId !== null);
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
@@ -35,6 +40,18 @@ export default function NewCustomerScreen() {
         </View>
         <TextField label="Not (ilgilendiği ürünler)" value={note} onChangeText={setNote} multiline />
       </Card>
+
+      {!local && branches.length > 1 ? (
+        <Card>
+          <SectionTitle>Şube</SectionTitle>
+          <Choice
+            options={branches.map((b) => ({ value: b.id, label: b.name }))}
+            value={branchId}
+            onChange={setBranchId}
+            testIDPrefix="branch"
+          />
+        </Card>
+      ) : null}
 
       <Card>
         <SectionTitle>İlk adres</SectionTitle>
@@ -65,6 +82,7 @@ export default function NewCustomerScreen() {
         testID="save-customer"
         onPress={() => {
           const id = addCustomer({
+            branchId: branchId ?? undefined,
             name,
             phones: [phone, phone2],
             note,
@@ -74,7 +92,7 @@ export default function NewCustomerScreen() {
           router.replace(`/musteri/${id}`);
         }}
       />
-      {!canSave ? <Muted>Ad soyad ve telefon zorunludur.</Muted> : null}
+      {!canSave ? <Muted>Ad soyad, telefon{local ? '' : ' ve şube'} zorunludur.</Muted> : null}
     </ScrollView>
   );
 }
