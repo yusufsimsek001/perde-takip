@@ -60,6 +60,17 @@ export interface Conflict {
   createdAt: string;
 }
 
+export interface AppNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  /** Uygulamada açılacak ekran, ör. /tedarik/<id> */
+  link: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
 export interface PushResult {
   applied: string[];
   conflicts: string[];
@@ -95,6 +106,11 @@ export interface Backend {
   push(table: SyncTable, rows: Row[]): Promise<PushResult>;
   /** updated_at >= since olan satırlar, eskiden yeniye; en fazla limit kadar. */
   pull(table: SyncTable, since: string | null, limit: number): Promise<Row[]>;
+
+  /** Oturumdaki kullanıcının son bildirimleri, yeniden eskiye. */
+  listNotifications(limit: number): Promise<AppNotification[]>;
+  /** Okunmamış bildirimleri okundu işaretler. */
+  markNotificationsRead(): Promise<void>;
 
   listConflicts(): Promise<Conflict[]>;
   resolveConflict(id: string): Promise<void>;

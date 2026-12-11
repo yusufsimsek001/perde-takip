@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { backend, type Branch, type Membership, type Role, type SessionUser } from '@/server';
+import { useNotifications } from '@/store/notifications';
 import { useStore } from '@/store/store';
 
 /**
@@ -74,6 +75,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (!backend) return;
     await backend.signOut();
     useStore.getState().resetData();
+    useNotifications.getState().clear();
     set({ status: 'signedOut', user: null, membership: null, branches: [] });
   },
 
@@ -81,6 +83,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (!backend) return;
     await backend.deleteAccount();
     useStore.getState().resetData();
+    useNotifications.getState().clear();
     set({ status: 'signedOut', user: null, membership: null, branches: [] });
   },
 }));
@@ -96,6 +99,8 @@ export interface Permissions {
   canWriteMeasurements: boolean;
   canManageTeam: boolean;
   canSeeConflicts: boolean;
+  /** Ödeme (tahsilat) yazabilir mi: sahip, satış, muhasebe. */
+  canWritePayments: boolean;
   /** Firmanın kullanım süresi bitti mi (bitince kayıtlar yalnızca görüntülenir). */
   accessExpired: boolean;
 }
@@ -107,13 +112,14 @@ export function isAccessExpired(m: Membership | null, now = Date.now()): boolean
 
 export function permissionsOf(status: SessionStatus, m: Membership | null): Permissions {
   if (status === 'local') {
-    return { canReadCustomers: true, canWriteMeasurements: true, canManageTeam: false, canSeeConflicts: false, accessExpired: false };
+    return { canReadCustomers: true, canWriteMeasurements: true, canManageTeam: false, canSeeConflicts: false, canWritePayments: true, accessExpired: false };
   }
   return {
     canReadCustomers: hasAny(m?.roles, ['owner', 'sales', 'installer', 'accounting']),
     canWriteMeasurements: hasAny(m?.roles, ['owner', 'sales', 'installer']) && !isAccessExpired(m),
     canManageTeam: hasAny(m?.roles, ['owner']),
     canSeeConflicts: hasAny(m?.roles, ['owner', 'sales']),
+    canWritePayments: hasAny(m?.roles, ['owner', 'sales', 'accounting']) && !isAccessExpired(m),
     accessExpired: isAccessExpired(m),
   };
 }

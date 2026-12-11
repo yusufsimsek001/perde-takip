@@ -1,7 +1,7 @@
 import {
   SUPPLIER_ORDER_STATUSES,
   SUPPLIER_ORDER_STATUS_LABELS,
-  addDays,
+  cargoTrackingUrl,
   formatDay,
   parseDay,
   toDay,
@@ -9,8 +9,9 @@ import {
 } from '@perde/core';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DayField } from '@/components/day-field';
 import { Button, Card, Choice, Muted, Notice, SectionTitle, TextField } from '@/components/ui';
 import { usePermissions } from '@/store/session';
 import { useStore } from '@/store/store';
@@ -159,6 +160,19 @@ export default function SupplierOrderScreen() {
           ))}
         </View>
         <TextField label="Takip numarası" value={trackingNo} onChangeText={setTrackingNo} autoCorrect={false} />
+        {trackingNo.trim() ? (
+          <View style={styles.wrap}>
+            <Button
+              small
+              variant="secondary"
+              title="Kargo nerede? (takip sayfasını aç)"
+              onPress={() => {
+                const url = cargoTrackingUrl(trackingNo);
+                if (url) void Linking.openURL(url);
+              }}
+            />
+          </View>
+        ) : null}
         <TextField label="Not" value={note} onChangeText={setNote} multiline />
       </Card>
 
@@ -193,50 +207,6 @@ export default function SupplierOrderScreen() {
         )
       ) : null}
     </ScrollView>
-  );
-}
-
-function DayField({
-  label,
-  value,
-  onChange,
-  today,
-  quick,
-  testID,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  today: string;
-  quick?: { label: string; days: number }[];
-  testID?: string;
-}) {
-  const parsed = parseDay(value, today);
-  return (
-    <View style={{ gap: space.xs }}>
-      <TextField
-        label={label}
-        placeholder="gün.ay.yıl"
-        value={value}
-        onChangeText={onChange}
-        keyboardType="numbers-and-punctuation"
-        testID={testID}
-      />
-      {!parsed.ok ? <Text style={{ color: colors.danger, fontSize: 13 }}>{parsed.error}</Text> : null}
-      <View style={styles.wrap}>
-        <Button small variant="secondary" title="Bugün" onPress={() => onChange(formatDay(today))} />
-        {(quick ?? []).map((q) => (
-          <Button
-            key={q.label}
-            small
-            variant="secondary"
-            title={q.label}
-            onPress={() => onChange(formatDay(addDays(today, q.days)))}
-          />
-        ))}
-        {value ? <Button small variant="ghost" title="Temizle" onPress={() => onChange('')} /> : null}
-      </View>
-    </View>
   );
 }
 

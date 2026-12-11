@@ -10,6 +10,9 @@ import {
   rowToAddress,
   rowToCustomer,
   rowToRoom,
+  createOrderLine,
+  rowToPayment,
+  rowToSalesOrder,
   rowToSupplierOrder,
   rowToWindow,
   toDay,
@@ -22,6 +25,10 @@ import {
   type MeasurementSettings,
   type Room,
   type Row,
+  type OrderLine,
+  type Payment,
+  type PricingMethod,
+  type SalesOrder,
   type SupplierOrder,
   type SupplierOrderStatus,
   type SyncTable,
@@ -53,6 +60,8 @@ interface Data {
   rooms: Record<Id, Room>;
   windows: Record<Id, WindowMeasurement>;
   supplierOrders: Record<Id, SupplierOrder>;
+  salesOrders: Record<Id, SalesOrder>;
+  payments: Record<Id, Payment>;
   settings: AppSettings;
   /** Sunucuya gönderilmemiş kayıtlar. */
   dirty: Record<SyncTable, Record<Id, true>>;
@@ -66,6 +75,8 @@ const EMPTY_DIRTY: Record<SyncTable, Record<Id, true>> = {
   room: {},
   window_measurement: {},
   supplier_order: {},
+  sales_order: {},
+  payment: {},
 };
 
 function mark(d: Data['dirty'], table: SyncTable, id: Id): Data['dirty'] {
@@ -121,6 +132,14 @@ interface Actions {
   /** Durumu değiştirir; "Geldi" olunca geliş tarihi bugün olarak yazılır (boşsa). */
   setSupplierOrderStatus(id: Id, status: SupplierOrderStatus): void;
   removeSupplierOrder(id: Id): void;
+  addSalesOrder(customerId: Id): Id;
+  updateSalesOrder(id: Id, patch: Partial<Omit<SalesOrder, 'id' | 'customerId'>>): void;
+  removeSalesOrder(id: Id): void;
+  addOrderLine(orderId: Id, input?: { description?: string; method?: PricingMethod; pleat?: number | null }): Id;
+  updateOrderLine(orderId: Id, lineId: Id, patch: Partial<OrderLine>): void;
+  removeOrderLine(orderId: Id, lineId: Id): void;
+  addPayment(salesOrderId: Id, input: Pick<Payment, 'amount' | 'method' | 'paidAt' | 'isDeposit'> & { note?: string }): Id;
+  removePayment(id: Id): void;
   updateSettings(patch: Partial<AppSettings>): void;
   loadSample(): Id;
 
@@ -150,6 +169,10 @@ export function recordsOf(s: Data, table: SyncTable): Record<Id, { id: Id; updat
       return s.windows;
     case 'supplier_order':
       return s.supplierOrders;
+    case 'sales_order':
+      return s.salesOrders;
+    case 'payment':
+      return s.payments;
   }
 }
 
@@ -184,6 +207,8 @@ export const useStore = create<Store>()(
         rooms: {},
         windows: {},
         supplierOrders: {},
+        salesOrders: {},
+        payments: {},
         settings: { userName: '', measurement: DEFAULT_SETTINGS },
         dirty: EMPTY_DIRTY,
         syncCursor: {},
@@ -376,6 +401,99 @@ export const useStore = create<Store>()(
           });
         },
 
+        addSalesOrder(customerId) {
+          const id = randomUUID();
+          const t = now();
+          const count = Object.values(get().salesOrders).filter((o) => o.customerId === customerId && !o.deletedAt).length;
+          const order: SalesOrder = {
+            id,
+            customerId,
+            title: `Sipariş ${count + 1}`,
+            orderDate: toDay(new Date()),
+            lines: [],
+            discount: null,
+            paymentPlan: null,
+            dueDate: null,
+            installments: null,
+            note: '',
+            createdAt: t,
+            updatedAt: t,
+          };
+          set((s) => ({ salesOrders: { ...s.salesOrders, [id]: order }, dirty: mark(s.dirty, 'sales_order', id) }));
+          return id;
+        },
+
+        updateSalesOrder(id, patch) {
+          set((s) => {
+            const o = s.salesOrders[id];
+            if (!o) return s;
+            return {
+              salesOrders: { ...s.salesOrders, [id]: { ...o, ...patch, updatedAt: now() } },
+              dirty: mark(s.dirty, 'sales_order', id),
+            };
+          });
+        },
+
+        removeSalesOrder(id) {
+          get().updateSalesOrder(id, { deletedAt: now() });
+          for (const p of Object.values(get().payments)) {
+            if (p.salesOrderId === id && !p.deletedAt) get().removePayment(p.id);
+          }
+        },
+
+        addOrderLine(orderId, input) {
+          const id = randomUUID();
+          const o = get().salesOrders[orderId];
+          if (!o) return id;
+          const line = createOrderLine(id, input?.method ?? 'piece', input?.description ?? '', input?.pleat ?? null);
+          get().updateSalesOrder(orderId, { lines: [...o.lines, line] });
+          return id;
+        },
+
+        updateOrderLine(orderId, lineId, patch) {
+          const o = get().salesOrders[orderId];
+          if (!o) return;
+          get().updateSalesOrder(orderId, { lines: o.lines.map((l) => (l.id === lineId ? { ...l, ...patch } : l)) });
+        },
+
+        removeOrderLine(orderId, lineId) {
+          const o = get().salesOrders[orderId];
+          if (!o) return;
+          get().updateSalesOrder(orderId, { lines: o.lines.filter((l) => l.id !== lineId) });
+        },
+
+        addPayment(salesOrderId, input) {
+          const id = randomUUID();
+          const order = get().salesOrders[salesOrderId];
+          if (!order) return id;
+          const t = now();
+          const payment: Payment = {
+            id,
+            salesOrderId,
+            customerId: order.customerId,
+            amount: input.amount,
+            method: input.method,
+            paidAt: input.paidAt,
+            isDeposit: input.isDeposit,
+            note: input.note?.trim() ?? '',
+            createdAt: t,
+            updatedAt: t,
+          };
+          set((s) => ({ payments: { ...s.payments, [id]: payment }, dirty: mark(s.dirty, 'payment', id) }));
+          return id;
+        },
+
+        removePayment(id) {
+          set((s) => {
+            const p = s.payments[id];
+            if (!p) return s;
+            return {
+              payments: { ...s.payments, [id]: { ...p, deletedAt: now(), updatedAt: now() } },
+              dirty: mark(s.dirty, 'payment', id),
+            };
+          });
+        },
+
         removeSupplierOrder(id) {
           get().updateSupplierOrder(id, { deletedAt: now() });
         },
@@ -400,6 +518,10 @@ export const useStore = create<Store>()(
                 };
               case 'supplier_order':
                 return { supplierOrders: mergePulled(s.supplierOrders, rows.map(rowToSupplierOrder), dirty) };
+              case 'sales_order':
+                return { salesOrders: mergePulled(s.salesOrders, rows.map(rowToSalesOrder), dirty) };
+              case 'payment':
+                return { payments: mergePulled(s.payments, rows.map(rowToPayment), dirty) };
             }
           });
         },
@@ -426,6 +548,8 @@ export const useStore = create<Store>()(
             rooms: {},
             windows: {},
             supplierOrders: {},
+            salesOrders: {},
+            payments: {},
             dirty: EMPTY_DIRTY,
             syncCursor: {},
             settings: { ...s.settings, userName: '' },
@@ -486,6 +610,17 @@ export const useStore = create<Store>()(
             orderedAt: day(-10),
             expectedAt: day(-2),
           });
+          const so = a.addSalesOrder(customerId);
+          a.updateSalesOrder(so, { title: 'Salon', paymentPlan: 'installment', dueDate: day(30), installments: 3 });
+          const tul = a.addOrderLine(so, { description: 'Salon tül, kartela 4021', method: 'meter_pleat', pleat: 3 });
+          a.updateOrderLine(so, tul, { width: 3.2, unitPrice: 250 });
+          const fon = a.addOrderLine(so, { description: 'Salon fon', method: 'meter_pleat', pleat: 2.5 });
+          a.updateOrderLine(so, fon, { width: 3.2, unitPrice: 300 });
+          const rod = a.addOrderLine(so, { description: 'İkili korniş', method: 'meter' });
+          a.updateOrderLine(so, rod, { quantity: 3.3, unitPrice: 200 });
+          const stor = a.addOrderLine(so, { description: 'Balkon kapısı stor', method: 'm2' });
+          a.updateOrderLine(so, stor, { width: 0.9, height: 2.2, unitPrice: 550 });
+          a.addPayment(so, { amount: 2000, method: 'cash', paidAt: day(0), isDeposit: true });
           return customerId;
         },
       };
@@ -493,7 +628,7 @@ export const useStore = create<Store>()(
     {
       name: 'perde-defteri-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 4,
+      version: 5,
       // v1 → v2: eşitleme alanları eklendi; mevcut yerel kayıtlar "gönderilecek" sayılır.
       migrate: (persisted, version) => {
         const s = persisted as Data;
@@ -516,6 +651,12 @@ export const useStore = create<Store>()(
         if (version < 4) {
           s.supplierOrders = s.supplierOrders ?? {};
           s.dirty = { ...EMPTY_DIRTY, ...s.dirty, supplier_order: s.dirty?.supplier_order ?? {} };
+        }
+        // v4 → v5: müşteri siparişleri ve ödemeler eklendi.
+        if (version < 5) {
+          s.salesOrders = s.salesOrders ?? {};
+          s.payments = s.payments ?? {};
+          s.dirty = { ...EMPTY_DIRTY, ...s.dirty };
         }
         return s as Store;
       },
@@ -549,6 +690,18 @@ export function supplierOrdersOf(s: Pick<Data, 'supplierOrders'>, customerId: Id
   return Object.values(s.supplierOrders)
     .filter((o) => o.customerId === customerId && !o.deletedAt)
     .sort(compareSupplierOrders);
+}
+
+export function salesOrdersOf(s: Pick<Data, 'salesOrders'>, customerId: Id): SalesOrder[] {
+  return Object.values(s.salesOrders)
+    .filter((o) => o.customerId === customerId && !o.deletedAt)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function paymentsOf(s: Pick<Data, 'payments'>, salesOrderId: Id): Payment[] {
+  return Object.values(s.payments)
+    .filter((p) => p.salesOrderId === salesOrderId && !p.deletedAt)
+    .sort((a, b) => (a.paidAt ?? a.createdAt).localeCompare(b.paidAt ?? b.createdAt));
 }
 
 /** Türkçe karakterlere duyarsız arama için normalleştirme. */

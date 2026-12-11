@@ -6,6 +6,8 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { SubscriptionNotice } from '@/components/subscription-notice';
 import { SyncBadge } from '@/components/sync-badge';
+import { backend } from '@/server';
+import { useNotifications } from '@/store/notifications';
 import { Button, Card, Muted, Notice, TextField } from '@/components/ui';
 import { usePermissions, useSession } from '@/store/session';
 import { addressesOf, searchCustomers, useStore } from '@/store/store';
@@ -160,12 +162,28 @@ export default function CustomersScreen() {
 }
 
 function Header({ companyName, fullName }: { companyName?: string; fullName?: string }) {
+  const unread = useNotifications((s) => s.unread);
   return (
     <View style={styles.header}>
       <View style={{ flex: 1 }}>
         {companyName ? <Text style={styles.company}>{companyName}</Text> : null}
         {fullName ? <Muted>{fullName}</Muted> : null}
       </View>
+      {backend && companyName ? (
+        <Pressable
+          testID="notifications"
+          accessibilityLabel={unread > 0 ? `${unread} yeni bildirim` : 'Bildirimler'}
+          onPress={() => router.push('/bildirimler')}
+          style={styles.bell}
+        >
+          <Text style={{ fontSize: 22 }}>🔔</Text>
+          {unread > 0 ? (
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeText}>{unread > 9 ? '9+' : unread}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ) : null}
       <SyncBadge />
     </View>
   );
@@ -173,6 +191,20 @@ function Header({ companyName, fullName }: { companyName?: string; fullName?: st
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bellBadge: {
+    position: 'absolute',
+    top: 2,
+    right: 0,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 4,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellBadgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   company: { fontSize: 18, fontWeight: '700', color: colors.text },
   navRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   page: { flex: 1, backgroundColor: colors.bg },

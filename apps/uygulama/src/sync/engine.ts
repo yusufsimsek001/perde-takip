@@ -4,6 +4,8 @@ import {
   addressToRow,
   customerToRow,
   roomToRow,
+  paymentToRow,
+  salesOrderToRow,
   supplierOrderToRow,
   windowToRow,
   type Row,
@@ -12,6 +14,7 @@ import {
 import { create } from 'zustand';
 
 import { backend } from '@/server';
+import { useNotifications } from '@/store/notifications';
 import { useSession } from '@/store/session';
 import { recordsOf, useStore } from '@/store/store';
 
@@ -62,6 +65,10 @@ function toRow(table: SyncTable, record: unknown): Row {
       return windowToRow(record as never);
     case 'supplier_order':
       return supplierOrderToRow(record as never);
+    case 'sales_order':
+      return salesOrderToRow(record as never);
+    case 'payment':
+      return paymentToRow(record as never);
   }
 }
 
@@ -116,6 +123,8 @@ async function runOnce(): Promise<void> {
         since = last;
       }
     }
+
+    void useNotifications.getState().refresh();
 
     useSyncStatus.setState({
       phase: 'idle',

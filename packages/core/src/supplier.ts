@@ -19,7 +19,7 @@ export const SUPPLIER_ORDER_STATUS_LABELS: Record<SupplierOrderStatus, string> =
 /** "Yolda yap" gibi tek dokunuşla ilerletme düğmesinin yazısı. */
 export const SUPPLIER_ORDER_NEXT_ACTION: Record<SupplierOrderStatus, string | null> = {
   ordered: 'Üretimde',
-  in_production: 'Yola çıktı',
+  in_production: 'Kargoya verildi',
   shipped: 'Geldi',
   arrived: null,
 };
@@ -99,6 +99,15 @@ export function parseDay(input: string, today: DayString): DayParse {
     return { ok: false, error: 'Böyle bir tarih yok' };
   }
   return { ok: true, value: toDay(date) };
+}
+
+/**
+ * Takip numarasıyla kargonun nerede olduğunu gösteren sayfa. 17TRACK kargo firmasını numaradan
+ * kendisi tanır (Yurtiçi, Aras, MNG, PTT, Sürat...); firmaların kendi sayfaları doğrudan bağlantıya izin vermiyor.
+ */
+export function cargoTrackingUrl(trackingNo: string): string | null {
+  const no = trackingNo.trim();
+  return no ? `https://t.17track.net/tr#nums=${encodeURIComponent(no)}` : null;
 }
 
 // ---------------------------------------------------------------------------

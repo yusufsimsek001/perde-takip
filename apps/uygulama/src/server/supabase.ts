@@ -3,7 +3,7 @@ import type { Row, SyncTable } from '@perde/core';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 
-import type { Backend, Branch, Conflict, Invitation, Membership, Role, SessionUser } from './types';
+import type { AppNotification, Backend, Branch, Conflict, Invitation, Membership, Role, SessionUser } from './types';
 
 /** Supabase uygulaması. Sağlayıcıya özel kodun tamamı bu dosyadadır. */
 export function createSupabaseBackend(url: string, anonKey: string): Backend {
@@ -174,6 +174,27 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       let q = db.from(table).select('*').order('updated_at', { ascending: true }).limit(limit);
       if (since) q = q.gte('updated_at', since);
       return check(await q) as Row[];
+    },
+
+    async listNotifications(limit) {
+      const rows = check(
+        await db.from('notification').select('*').order('created_at', { ascending: false }).limit(limit),
+      ) as Record<string, any>[];
+      return rows.map(
+        (r): AppNotification => ({
+          id: r.id,
+          kind: r.kind,
+          title: r.title,
+          body: r.body ?? '',
+          link: r.link ?? null,
+          createdAt: r.created_at,
+          readAt: r.read_at ?? null,
+        }),
+      );
+    },
+
+    async markNotificationsRead() {
+      check(await db.from('notification').update({ read_at: new Date().toISOString() }).is('read_at', null));
     },
 
     async listConflicts() {
