@@ -53,7 +53,14 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     },
 
     async signUp(email, password) {
-      const data = check<{ session: unknown }>(await db.auth.signUp({ email: email.trim(), password }));
+      // Web'de onay e-postasındaki bağlantı, kaydın yapıldığı adrese (ör. GitHub Pages) geri döner.
+      const emailRedirectTo =
+        Platform.OS === 'web' && typeof window !== 'undefined'
+          ? window.location.origin + (process.env.EXPO_PUBLIC_BASE_URL ?? '') + '/'
+          : undefined;
+      const data = check<{ session: unknown }>(
+        await db.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo } }),
+      );
       return { needsConfirmation: !data.session };
     },
 
