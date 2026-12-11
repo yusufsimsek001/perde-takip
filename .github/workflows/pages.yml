@@ -30,6 +30,7 @@ jobs:
         working-directory: apps/uygulama
         env:
           EXPO_BASE_URL: /perde-takip
+          EXPO_PUBLIC_BASE_URL: /perde-takip
           CI: 1
         run: |
           npx expo export --platform web
