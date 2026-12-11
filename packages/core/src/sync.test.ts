@@ -17,6 +17,7 @@ describe('satır dönüşümleri', () => {
       ...createWindow({ id: 'w1', roomId: 'r1', name: 'Pencere 1', order: 2, type: 'glass_balcony', now: NOW }),
       width: 320,
       heightLeft: 262.5,
+      wallToWall: 410.5,
       panels: [{ ...createPanel('p1'), width: 80, height: 160, isOpening: true }],
       layers: [createLayer('l1', 'tul')],
       rod: { situation: 'existing' as const, kind: 'triple' as const, unsuitable: true, note: 'sökülecek' },
@@ -27,6 +28,7 @@ describe('satır dönüşümleri', () => {
     const row = windowToRow(w);
     expect(row.base_version).toBe(3);
     expect(row.height_left).toBe(262.5);
+    expect(row.wall_to_wall).toBe(410.5);
     expect(row).not.toHaveProperty('photos');
     // Sunucu numeric değerleri metin olarak da döndürebilir.
     const back = rowToWindow({ ...row, height_left: '262.50', version: 4, created_at: NOW, updated_at: NOW });
@@ -36,6 +38,7 @@ describe('satır dönüşümleri', () => {
       width: 320,
       heightLeft: 262.5,
       heightRight: null,
+      wallToWall: 410.5,
       order: 2,
       version: 4,
       measuredBy: 'Usta Can',

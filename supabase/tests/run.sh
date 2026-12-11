@@ -5,4 +5,6 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 db="${PGDATABASE:-perde_test}"
 dropdb --if-exists "$db" && createdb "$db"
-psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/auth_stub.sql" -f "$here/../migrations/20261210000000_init.sql" -f "$here/rls_test.sql"
+migrations=()
+for f in "$here"/../migrations/*.sql; do migrations+=(-f "$f"); done
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/auth_stub.sql" "${migrations[@]}" -f "$here/rls_test.sql"

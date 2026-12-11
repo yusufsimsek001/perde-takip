@@ -162,6 +162,8 @@ export interface WindowMeasurement extends SyncMeta {
   corniceGapLeft: number | null;
   /** E: Kartonpiyer aralığı sağ */
   corniceGapRight: number | null;
+  /** H: Duvardan duvara – pencerenin bulunduğu duvarın bir yan duvardan diğerine eni */
+  wallToWall: number | null;
 
   /** Balkon kapısı */
   doorSide: DoorSide | null;

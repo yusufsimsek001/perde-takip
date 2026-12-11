@@ -19,7 +19,8 @@ export type DimensionField =
   | 'corniceGapLeft'
   | 'corniceGapRight'
   | 'corniceHeightLeft'
-  | 'corniceHeightRight';
+  | 'corniceHeightRight'
+  | 'wallToWall';
 
 export interface DimensionInfo {
   field: DimensionField;
@@ -28,7 +29,10 @@ export interface DimensionInfo {
   hint: string;
 }
 
-/** Harf sırası çizimle aynıdır: A en, B/C yükseklik, D/E kartonpiyer aralığı, F/G kartonpiyer yüksekliği. */
+/**
+ * Harf sırası çizimle aynıdır: A en, B/C yükseklik, D/E kartonpiyer aralığı, F/G kartonpiyer yüksekliği,
+ * H duvardan duvara.
+ */
 export const DIMENSIONS: DimensionInfo[] = [
   { field: 'width', letter: 'A', label: 'En', hint: 'Pencerenin / perde alanının eni' },
   { field: 'heightLeft', letter: 'B', label: 'Yükseklik sol', hint: 'Sol uçtan ölçülen yükseklik' },
@@ -57,6 +61,12 @@ export const DIMENSIONS: DimensionInfo[] = [
     label: 'Kartonpiyer yüksekliği sağ',
     hint: 'Kornişin nasıl takılacağını (aparat gerekip gerekmediğini) belirler',
   },
+  {
+    field: 'wallToWall',
+    letter: 'H',
+    label: 'Duvardan duvara',
+    hint: 'Pencerenin olduğu duvarın bir yan duvardan diğer yan duvara eni',
+  },
 ];
 
 export function dimensionInfo(field: DimensionField): DimensionInfo {
@@ -71,10 +81,10 @@ export function requiredDimensions(type: WindowType): DimensionField[] {
   return DIMENSIONS.map((d) => d.field);
 }
 
-/** Pencere tipine göre gösterilen ölçü alanları (cam balkonda kartonpiyer alanları isteğe bağlı). */
+/** Pencere tipine göre gösterilen ölçü alanları (cam balkonda kartonpiyer ve duvardan duvara isteğe bağlı). */
 export function visibleDimensions(type: WindowType): DimensionField[] {
   if (type === 'glass_balcony') {
-    return ['corniceGapLeft', 'corniceGapRight', 'corniceHeightLeft', 'corniceHeightRight'];
+    return ['corniceGapLeft', 'corniceGapRight', 'corniceHeightLeft', 'corniceHeightRight', 'wallToWall'];
   }
   return DIMENSIONS.map((d) => d.field);
 }
@@ -110,7 +120,7 @@ export interface MissingItem {
   message: string;
 }
 
-export type WarningCode = 'skewed_wall' | 'narrow_gap' | 'triple_rod_layers';
+export type WarningCode = 'skewed_wall' | 'narrow_gap' | 'triple_rod_layers' | 'wall_narrower_than_width';
 
 export interface MeasurementWarning {
   code: WarningCode;
@@ -183,6 +193,18 @@ export function checkWindow(
     });
   }
 
+  // Duvardan duvara, pencere eninden (cam balkonda panellerin toplamından) küçük olamaz.
+  const innerWidth = w.type === 'glass_balcony' ? glassBalconyTotalWidth(w.panels) : w.width;
+  if (w.wallToWall !== null && innerWidth !== null && w.wallToWall < innerWidth) {
+    warnings.push({
+      code: 'wall_narrower_than_width',
+      message: `Duvardan duvara (${formatCm(w.wallToWall)} cm), ${
+        w.type === 'glass_balcony' ? 'panellerin toplam eninden' : 'pencere eninden'
+      } (${formatCm(innerWidth)} cm) küçük görünüyor. Ölçüleri kontrol edin.`,
+      fields: w.type === 'glass_balcony' ? ['wallToWall'] : ['wallToWall', 'width'],
+    });
+  }
+
   // Üçlü korniş: iki perde katmanı önerilir.
   if (w.rod.kind === 'triple' && w.layers.length < 2) {
     warnings.push({
@@ -229,6 +251,7 @@ export function createWindow(params: {
     corniceHeightRight: null,
     corniceGapLeft: null,
     corniceGapRight: null,
+    wallToWall: null,
     doorSide: null,
     doorNote: '',
     panels: [],

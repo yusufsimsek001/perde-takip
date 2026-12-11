@@ -38,9 +38,9 @@ select push_changes('customer', jsonb_build_array(jsonb_build_object(
   'branch_id', (select id from branch where name = 'Merkez'))));
 select push_changes('address', '[{"id":"30000000-0000-0000-0000-000000000001","customer_id":"20000000-0000-0000-0000-000000000001","label":"Ev","text":"Cadde 1"}]');
 select push_changes('room', '[{"id":"40000000-0000-0000-0000-000000000001","address_id":"30000000-0000-0000-0000-000000000001","name":"Salon"}]');
-select push_changes('window_measurement', '[{"id":"50000000-0000-0000-0000-000000000001","room_id":"40000000-0000-0000-0000-000000000001","name":"Pencere 1","type":"normal","width":320,"height_left":262.5,"panels":[],"layers":[{"id":"l1","kind":"tul","pleatRatio":3}],"rod":{"situation":"existing"}}]');
+select push_changes('window_measurement', '[{"id":"50000000-0000-0000-0000-000000000001","room_id":"40000000-0000-0000-0000-000000000001","name":"Pencere 1","type":"normal","width":320,"wall_to_wall":410.5,"height_left":262.5,"panels":[],"layers":[{"id":"l1","kind":"tul","pleatRatio":3}],"rod":{"situation":"existing"}}]');
 select pg_temp.ok((select branch_id = (select id from branch where name = 'Merkez') from window_measurement), 'pencere şubeyi üst kayıttan alır');
-select pg_temp.ok((select version = 1 and width = 320 from window_measurement), 'pencere eklendi, sürüm 1');
+select pg_temp.ok((select version = 1 and width = 320 and wall_to_wall = 410.5 from window_measurement), 'pencere eklendi (duvardan duvara dahil), sürüm 1');
 
 -- Güncelleme doğru sürümle uygulanır
 select pg_temp.ok((select (push_changes('window_measurement', '[{"id":"50000000-0000-0000-0000-000000000001","base_version":1,"room_id":"40000000-0000-0000-0000-000000000001","name":"Pencere 1","type":"normal","width":321}]') -> 'applied') ? '50000000-0000-0000-0000-000000000001'), 'doğru sürümle güncelleme uygulanır');

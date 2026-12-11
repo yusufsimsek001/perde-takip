@@ -8,7 +8,7 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 **Ölçü ekranı** (müşteri → adres → oda → pencere):
 
 - Pencere tipleri: normal, balkon kapısı (açılma yönü), cam balkon (panel panel; açılış penceresi işaretlenir, ölçüden düşüm yapılmaz).
-- Çizim üzerinde harfli ölçüler: A en, B/C yükseklik sol/sağ, D/E kartonpiyer aralığı sol/sağ (duvardan kartonpiyere yatay mesafe), F/G kartonpiyer yüksekliği sol/sağ.
+- Çizim üzerinde harfli ölçüler: A en, B/C yükseklik sol/sağ, D/E kartonpiyer aralığı sol/sağ (duvardan kartonpiyere yatay mesafe), F/G kartonpiyer yüksekliği sol/sağ, H duvardan duvara (pencere duvarının bir yan duvardan diğerine eni; cam balkonda isteğe bağlı).
 - Korniş durumu, aparat, katmanlar ve pile oranı, not, fotoğraf; ölçüyü alan kişi ve tarih otomatik. Eksik alan ve yamuk duvar uyarısı.
 
 **Sunucu, giriş ve eşitleme:**
@@ -22,7 +22,7 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 ## Sunucu kurulumu (Supabase, ücretsiz plan)
 
 1. [supabase.com](https://supabase.com) üzerinde proje açın (bölge: Frankfurt / eu-central-1).
-2. **SQL Editor**'de `supabase/migrations/20261210000000_init.sql` dosyasının içeriğini çalıştırın
+2. **SQL Editor**'de `supabase/migrations/` klasöründeki dosyaları ad sırasıyla çalıştırın
    (ya da Supabase CLI ile: `npx supabase link` → `npx supabase db push`).
 3. **Authentication → Providers → Email** açık olsun. Pilotta e-posta onayını kapatmak isterseniz "Confirm email" seçeneğini kapatın.
 4. **Project Settings → API** sayfasındaki adres ve publishable anahtarı `apps/uygulama/src/server/config.ts`

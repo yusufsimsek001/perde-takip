@@ -22,6 +22,7 @@ function filledNormal(overrides: Partial<WindowMeasurement> = {}): WindowMeasure
     corniceHeightRight: 12,
     corniceGapLeft: 20,
     corniceGapRight: 21,
+    wallToWall: 380,
     rod: { situation: 'none_we_install', kind: 'double', unsuitable: false, note: '' },
     ...overrides,
   };
@@ -89,6 +90,34 @@ describe('checkWindow', () => {
     const c = checkWindow(filledNormal({ corniceGapRight: null }));
     expect(c.status).toBe('incomplete');
     expect(c.missing.map((m) => m.key)).toEqual(['corniceGapRight']);
+  });
+
+  it('duvardan duvara (H) normal pencerede zorunludur', () => {
+    const c = checkWindow(filledNormal({ wallToWall: null }));
+    expect(c.status).toBe('incomplete');
+    expect(c.missing).toEqual([{ key: 'wallToWall', message: 'H – Duvardan duvara girilmedi' }]);
+  });
+
+  it('duvardan duvara pencere eninden küçükse uyarı verir', () => {
+    const c = checkWindow(filledNormal({ width: 300, wallToWall: 290 }));
+    expect(c.warnings.map((x) => x.code)).toContain('wall_narrower_than_width');
+    expect(checkWindow(filledNormal({ width: 300, wallToWall: 300 })).warnings).toEqual([]);
+  });
+
+  it('cam balkonda duvardan duvara isteğe bağlıdır, panel toplamıyla karşılaştırılır', () => {
+    const base = createWindow({ id: 'w', roomId: 'r', name: 'C', order: 0, type: 'glass_balcony', now: NOW });
+    const w = {
+      ...base,
+      rod: { situation: 'existing' as const, kind: 'rail' as const, unsuitable: false, note: '' },
+      panels: [
+        { ...createPanel('a'), width: 80, height: 150 },
+        { ...createPanel('b'), width: 80, height: 150 },
+      ],
+    };
+    expect(checkWindow(w).status).toBe('complete');
+    const c = checkWindow({ ...w, wallToWall: 150 });
+    expect(c.warnings.map((x) => x.code)).toEqual(['wall_narrower_than_width']);
+    expect(c.warnings[0]?.message).toContain('panellerin');
   });
 
   it('balkon kapısında açılma yönü zorunludur', () => {
