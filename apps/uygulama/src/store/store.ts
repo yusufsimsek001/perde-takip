@@ -4,6 +4,12 @@ import {
   createLayer,
   createPanel,
   createWindow,
+  keepLocalWindowFields,
+  mergePulled,
+  rowToAddress,
+  rowToCustomer,
+  rowToRoom,
+  rowToWindow,
   type Address,
   type Customer,
   type GlassPanel,
@@ -12,6 +18,8 @@ import {
   type LayerKind,
   type MeasurementSettings,
   type Room,
+  type Row,
+  type SyncTable,
   type WindowMeasurement,
   type WindowType,
 } from '@perde/core';
@@ -22,14 +30,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 /**
  * Yerel veri deposu.
- * Her değişiklik cihazda anında saklanır (internet gerekmez).
- * Sunucu senkronizasyonu (Supabase + PowerSync) sonraki adımda bu katmanın arkasına eklenecek.
+ * Her değişiklik cihazda anında saklanır (internet gerekmez) ve "gönderilecek" olarak işaretlenir.
+ * Sunucu ayarlıysa eşitleme motoru (sync/engine.ts) bu işaretli kayıtları gönderir, değişenleri alır.
  */
 
 export const KVKK_TEXT_VERSION = '2026-12-v1';
 
 export interface AppSettings {
-  /** Ölçüyü alan kişi (giriş sistemi gelene kadar cihazda tutulur). */
+  /** Ölçüyü alan kişi. Sunucu modunda girişteki ad soyaddan gelir. */
   userName: string;
   measurement: MeasurementSettings;
 }
@@ -40,6 +48,21 @@ interface Data {
   rooms: Record<Id, Room>;
   windows: Record<Id, WindowMeasurement>;
   settings: AppSettings;
+  /** Sunucuya gönderilmemiş kayıtlar. */
+  dirty: Record<SyncTable, Record<Id, true>>;
+  /** Tablo başına en son alınan değişikliğin sunucu zamanı. */
+  syncCursor: Partial<Record<SyncTable, string>>;
+}
+
+const EMPTY_DIRTY: Record<SyncTable, Record<Id, true>> = {
+  customer: {},
+  address: {},
+  room: {},
+  window_measurement: {},
+};
+
+function mark(d: Data['dirty'], table: SyncTable, id: Id): Data['dirty'] {
+  return { ...d, [table]: { ...d[table], [id]: true } };
 }
 
 /** Ölçü sayılan alanlar: bunlardan biri değişince "ölçüyü alan / tarih" güncellenir. */
@@ -61,6 +84,7 @@ const MEASUREMENT_KEYS: (keyof WindowMeasurement)[] = [
 
 interface Actions {
   addCustomer(input: {
+    branchId?: Id;
     name: string;
     phones: string[];
     note?: string;
@@ -83,6 +107,32 @@ interface Actions {
   removeLayer(windowId: Id, layerId: Id): void;
   updateSettings(patch: Partial<AppSettings>): void;
   loadSample(): Id;
+
+  /** Sunucudan gelen satırları birleştirir. */
+  applyPulled(table: SyncTable, rows: Row[]): void;
+  /** Gönderilen kayıtların işaretini kaldırır (gönderim sırasında yeniden değişmediyse). */
+  markPushed(table: SyncTable, ids: Id[], snapshot: Record<Id, string | undefined>): void;
+  setCursor(table: SyncTable, cursor: string): void;
+  /** Çıkışta cihazdaki firma verisini siler. */
+  resetData(): void;
+}
+
+export function pendingCount(s: Pick<Data, 'dirty'>): number {
+  return Object.values(s.dirty).reduce((n, t) => n + Object.keys(t).length, 0);
+}
+
+/** Tablo adından yerel kayıt haritasına. */
+export function recordsOf(s: Data, table: SyncTable): Record<Id, { id: Id; updatedAt?: string }> {
+  switch (table) {
+    case 'customer':
+      return s.customers;
+    case 'address':
+      return s.addresses;
+    case 'room':
+      return s.rooms;
+    case 'window_measurement':
+      return s.windows;
+  }
 }
 
 export type Store = Data & Actions;
@@ -106,7 +156,7 @@ export const useStore = create<Store>()(
             next.measuredAt = t;
             next.measuredBy = s.settings.userName || w.measuredBy;
           }
-          return { windows: { ...s.windows, [id]: next } };
+          return { windows: { ...s.windows, [id]: next }, dirty: mark(s.dirty, 'window_measurement', id) };
         });
       };
 
@@ -116,12 +166,15 @@ export const useStore = create<Store>()(
         rooms: {},
         windows: {},
         settings: { userName: '', measurement: DEFAULT_SETTINGS },
+        dirty: EMPTY_DIRTY,
+        syncCursor: {},
 
         addCustomer(input) {
           const id = randomUUID();
           const t = now();
           const customer: Customer = {
             id,
+            branchId: input.branchId,
             name: input.name.trim(),
             phones: input.phones.map((p) => p.trim()).filter(Boolean),
             note: input.note?.trim() || undefined,
@@ -131,7 +184,7 @@ export const useStore = create<Store>()(
             createdAt: t,
             updatedAt: t,
           };
-          set((s) => ({ customers: { ...s.customers, [id]: customer } }));
+          set((s) => ({ customers: { ...s.customers, [id]: customer }, dirty: mark(s.dirty, 'customer', id) }));
           if (input.address && input.address.text.trim()) {
             get().addAddress(id, input.address);
           }
@@ -142,7 +195,10 @@ export const useStore = create<Store>()(
           set((s) => {
             const c = s.customers[id];
             if (!c) return s;
-            return { customers: { ...s.customers, [id]: { ...c, ...patch, updatedAt: now() } } };
+            return {
+              customers: { ...s.customers, [id]: { ...c, ...patch, updatedAt: now() } },
+              dirty: mark(s.dirty, 'customer', id),
+            };
           });
         },
 
@@ -156,16 +212,18 @@ export const useStore = create<Store>()(
             city: input.city?.trim() || undefined,
             district: input.district?.trim() || undefined,
             createdAt: now(),
+            updatedAt: now(),
           };
-          set((s) => ({ addresses: { ...s.addresses, [id]: address } }));
+          set((s) => ({ addresses: { ...s.addresses, [id]: address }, dirty: mark(s.dirty, 'address', id) }));
           return id;
         },
 
         addRoom(addressId, name) {
           const id = randomUUID();
           const order = Object.values(get().rooms).filter((r) => r.addressId === addressId).length;
-          const room: Room = { id, addressId, name: name.trim() || `Oda ${order + 1}`, order, createdAt: now() };
-          set((s) => ({ rooms: { ...s.rooms, [id]: room } }));
+          const t = now();
+          const room: Room = { id, addressId, name: name.trim() || `Oda ${order + 1}`, order, createdAt: t, updatedAt: t };
+          set((s) => ({ rooms: { ...s.rooms, [id]: room }, dirty: mark(s.dirty, 'room', id) }));
           return id;
         },
 
@@ -173,7 +231,7 @@ export const useStore = create<Store>()(
           set((s) => {
             const r = s.rooms[id];
             if (!r) return s;
-            return { rooms: { ...s.rooms, [id]: { ...r, name } } };
+            return { rooms: { ...s.rooms, [id]: { ...r, name, updatedAt: now() } }, dirty: mark(s.dirty, 'room', id) };
           });
         },
 
@@ -181,7 +239,10 @@ export const useStore = create<Store>()(
           set((s) => {
             const r = s.rooms[id];
             if (!r) return s;
-            return { rooms: { ...s.rooms, [id]: { ...r, deletedAt: now() } } };
+            return {
+              rooms: { ...s.rooms, [id]: { ...r, deletedAt: now(), updatedAt: now() } },
+              dirty: mark(s.dirty, 'room', id),
+            };
           });
         },
 
@@ -198,7 +259,7 @@ export const useStore = create<Store>()(
             now: now(),
           });
           w.measuredBy = get().settings.userName;
-          set((s) => ({ windows: { ...s.windows, [id]: w } }));
+          set((s) => ({ windows: { ...s.windows, [id]: w }, dirty: mark(s.dirty, 'window_measurement', id) }));
           return id;
         },
 
@@ -210,7 +271,10 @@ export const useStore = create<Store>()(
           set((s) => {
             const w = s.windows[id];
             if (!w) return s;
-            return { windows: { ...s.windows, [id]: { ...w, deletedAt: now() } } };
+            return {
+              windows: { ...s.windows, [id]: { ...w, deletedAt: now(), updatedAt: now() } },
+              dirty: mark(s.dirty, 'window_measurement', id),
+            };
           });
         },
 
@@ -249,6 +313,51 @@ export const useStore = create<Store>()(
 
         updateSettings(patch) {
           set((s) => ({ settings: { ...s.settings, ...patch } }));
+        },
+
+        applyPulled(table, rows) {
+          set((s) => {
+            const dirty = new Set(Object.keys(s.dirty[table]));
+            switch (table) {
+              case 'customer':
+                return { customers: mergePulled(s.customers, rows.map(rowToCustomer), dirty) };
+              case 'address':
+                return { addresses: mergePulled(s.addresses, rows.map(rowToAddress), dirty) };
+              case 'room':
+                return { rooms: mergePulled(s.rooms, rows.map(rowToRoom), dirty) };
+              case 'window_measurement':
+                return {
+                  windows: mergePulled(s.windows, rows.map(rowToWindow), dirty, keepLocalWindowFields),
+                };
+            }
+          });
+        },
+
+        markPushed(table, ids, snapshot) {
+          set((s) => {
+            const records = recordsOf(s, table);
+            const next = { ...s.dirty[table] };
+            for (const id of ids) {
+              if (records[id]?.updatedAt === snapshot[id]) delete next[id];
+            }
+            return { dirty: { ...s.dirty, [table]: next } };
+          });
+        },
+
+        setCursor(table, cursor) {
+          set((s) => ({ syncCursor: { ...s.syncCursor, [table]: cursor } }));
+        },
+
+        resetData() {
+          set((s) => ({
+            customers: {},
+            addresses: {},
+            rooms: {},
+            windows: {},
+            dirty: EMPTY_DIRTY,
+            syncCursor: {},
+            settings: { ...s.settings, userName: '' },
+          }));
         },
 
         loadSample() {
@@ -290,7 +399,21 @@ export const useStore = create<Store>()(
     {
       name: 'perde-defteri-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 1,
+      version: 2,
+      // v1 → v2: eşitleme alanları eklendi; mevcut yerel kayıtlar "gönderilecek" sayılır.
+      migrate: (persisted, version) => {
+        const s = persisted as Data;
+        if (version < 2) {
+          s.dirty = {
+            customer: Object.fromEntries(Object.keys(s.customers ?? {}).map((id) => [id, true])),
+            address: Object.fromEntries(Object.keys(s.addresses ?? {}).map((id) => [id, true])),
+            room: Object.fromEntries(Object.keys(s.rooms ?? {}).map((id) => [id, true])),
+            window_measurement: Object.fromEntries(Object.keys(s.windows ?? {}).map((id) => [id, true])),
+          } as Data['dirty'];
+          s.syncCursor = {};
+        }
+        return s as Store;
+      },
     },
   ),
 );
@@ -301,7 +424,7 @@ export const useStore = create<Store>()(
 
 export function addressesOf(s: Pick<Data, 'addresses'>, customerId: Id): Address[] {
   return Object.values(s.addresses)
-    .filter((a) => a.customerId === customerId)
+    .filter((a) => a.customerId === customerId && !a.deletedAt)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
@@ -330,7 +453,9 @@ export function normalize(text: string): string {
 }
 
 export function searchCustomers(s: Pick<Data, 'customers'>, query: string): Customer[] {
-  const all = Object.values(s.customers).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const all = Object.values(s.customers)
+    .filter((c) => !c.deletedAt)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const q = normalize(query.trim());
   if (!q) return all;
   const digits = q.replace(/\D/g, '');

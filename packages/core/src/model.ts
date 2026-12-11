@@ -6,8 +6,16 @@
 export type Id = string;
 export type IsoDate = string;
 
-export interface Customer {
+/** Sunucuyla eşitlenen her kaydın ortak alanları. */
+export interface SyncMeta {
+  /** Sunucudaki sürüm; hiç gönderilmemiş kayıtta yok. */
+  version?: number;
+}
+
+export interface Customer extends SyncMeta {
   id: Id;
+  /** Müşterinin bağlı olduğu şube (sunucu modunda zorunlu). */
+  branchId?: Id;
   name: string;
   phones: string[];
   email?: string;
@@ -16,9 +24,10 @@ export interface Customer {
   kvkkConsent?: { at: IsoDate; textVersion: string; by: string } | null;
   createdAt: IsoDate;
   updatedAt: IsoDate;
+  deletedAt?: IsoDate | null;
 }
 
-export interface Address {
+export interface Address extends SyncMeta {
   id: Id;
   customerId: Id;
   /** Ev, yazlık, iş yeri... */
@@ -27,15 +36,18 @@ export interface Address {
   city?: string;
   district?: string;
   createdAt: IsoDate;
+  updatedAt?: IsoDate;
+  deletedAt?: IsoDate | null;
 }
 
-export interface Room {
+export interface Room extends SyncMeta {
   id: Id;
   addressId: Id;
   /** Salon, yatak odası 1... */
   name: string;
   order: number;
   createdAt: IsoDate;
+  updatedAt?: IsoDate;
   /** Kayıtlar fiziksel olarak silinmez; silindi işaretiyle gizlenir. */
   deletedAt?: IsoDate | null;
 }
@@ -129,7 +141,7 @@ export const DOOR_SIDE_LABELS: Record<DoorSide, string> = {
   right: 'Sağa açılır',
 };
 
-export interface WindowMeasurement {
+export interface WindowMeasurement extends SyncMeta {
   id: Id;
   roomId: Id;
   name: string;
