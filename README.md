@@ -33,6 +33,12 @@ Canlı proje: `gzkohoqpszrfmhmiqnbt` (Frankfurt). Sunucusuz denemek için `EXPO_
 Uygulamadaki sunucuya özel kodun tamamı `apps/uygulama/src/server/supabase.ts` dosyasındadır; başka bir
 sağlayıcıya veya kendi sunucumuza geçişte yalnızca bu dosya ve `auth` fonksiyonlarının karşılığı değişir.
 
+## Web adresi
+
+`main` dalına her birleştirmede web sürümü otomatik derlenip GitHub Pages'e konur:
+**https://yusufsimsek001.github.io/perde-takip/** (`.github/workflows/pages.yml`).
+Supabase → Authentication → URL Configuration → **Site URL** bu adres olmalı (e-posta bağlantıları buraya döner).
+
 ## Klasörler
 
 | Klasör | İçerik |
