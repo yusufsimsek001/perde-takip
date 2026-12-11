@@ -17,7 +17,7 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 - Roller: işletme sahibi, satış, usta/montaj, muhasebe, atölye. Sahip ve muhasebe tüm şubeleri, diğerleri kendi şubelerini görür; muhasebe ölçüyü yalnızca okur, atölye müşteri verisi görmez. Kurallar veritabanında (RLS) uygulanır.
 - Veriler önce cihaza yazılır, internet varken arka planda eşitlenir. Aynı pencere iki kişi tarafından farklı sürümler üzerinden değiştirilirse hiçbiri ezilmez; "Çakışan ölçüler" ekranında sahip/satış karar verir.
 - Fotoğraflar şimdilik yalnızca çekildiği cihazda; sunucuya yükleme sonraki adım.
-- Sunucu ayarlanmazsa uygulama yerel modda çalışır (giriş yok, veri yalnızca cihazda).
+- `EXPO_PUBLIC_LOCAL_ONLY=1` ile yerel modda çalışır (giriş yok, veri yalnızca cihazda).
 
 ## Sunucu kurulumu (Supabase, ücretsiz plan)
 
@@ -25,8 +25,10 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 2. **SQL Editor**'de `supabase/migrations/20261210000000_init.sql` dosyasının içeriğini çalıştırın
    (ya da Supabase CLI ile: `npx supabase link` → `npx supabase db push`).
 3. **Authentication → Providers → Email** açık olsun. Pilotta e-posta onayını kapatmak isterseniz "Confirm email" seçeneğini kapatın.
-4. **Project Settings → API** sayfasındaki adres ve anahtarı `apps/uygulama/.env` dosyasına yazın
-   (`apps/uygulama/.env.example` dosyasını kopyalayın).
+4. **Project Settings → API** sayfasındaki adres ve publishable anahtarı `apps/uygulama/src/server/config.ts`
+   dosyasına yazın (ya da `apps/uygulama/.env` ile ezin). Gizli anahtar asla depoya girmez.
+
+Canlı proje: `gzkohoqpszrfmhmiqnbt` (Frankfurt). Sunucusuz denemek için `EXPO_PUBLIC_LOCAL_ONLY=1 npm run web`.
 
 Uygulamadaki sunucuya özel kodun tamamı `apps/uygulama/src/server/supabase.ts` dosyasındadır; başka bir
 sağlayıcıya veya kendi sunucumuza geçişte yalnızca bu dosya ve `auth` fonksiyonlarının karşılığı değişir.
