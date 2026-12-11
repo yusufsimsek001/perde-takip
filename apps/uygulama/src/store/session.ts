@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { backend, type Branch, type Membership, type Role, type SessionUser } from '@/server';
+import { useNotifications } from '@/store/notifications';
 import { useStore } from '@/store/store';
 
 /**
@@ -74,6 +75,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (!backend) return;
     await backend.signOut();
     useStore.getState().resetData();
+    useNotifications.getState().clear();
     set({ status: 'signedOut', user: null, membership: null, branches: [] });
   },
 
@@ -81,6 +83,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (!backend) return;
     await backend.deleteAccount();
     useStore.getState().resetData();
+    useNotifications.getState().clear();
     set({ status: 'signedOut', user: null, membership: null, branches: [] });
   },
 }));

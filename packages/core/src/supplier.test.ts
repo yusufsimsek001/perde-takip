@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
+  cargoTrackingUrl,
   compareSupplierOrders,
   expectedLabel,
   formatDay,
@@ -88,5 +89,12 @@ describe('satır dönüşümü', () => {
 
   it('bilinmeyen durum "sipariş verildi" sayılır', () => {
     expect(rowToSupplierOrder({ id: 'x', status: 'garip' }).status).toBe('ordered');
+  });
+});
+
+describe('kargo takip bağlantısı', () => {
+  it('takip numarasından bağlantı', () => {
+    expect(cargoTrackingUrl(' 1234 5678 ')).toBe('https://t.17track.net/tr#nums=1234%205678');
+    expect(cargoTrackingUrl('')).toBeNull();
   });
 });

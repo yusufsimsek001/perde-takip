@@ -1,6 +1,7 @@
 import {
   SUPPLIER_ORDER_STATUSES,
   SUPPLIER_ORDER_STATUS_LABELS,
+  cargoTrackingUrl,
   formatDay,
   parseDay,
   toDay,
@@ -8,7 +9,7 @@ import {
 } from '@perde/core';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DayField } from '@/components/day-field';
 import { Button, Card, Choice, Muted, Notice, SectionTitle, TextField } from '@/components/ui';
@@ -159,6 +160,19 @@ export default function SupplierOrderScreen() {
           ))}
         </View>
         <TextField label="Takip numarası" value={trackingNo} onChangeText={setTrackingNo} autoCorrect={false} />
+        {trackingNo.trim() ? (
+          <View style={styles.wrap}>
+            <Button
+              small
+              variant="secondary"
+              title="Kargo nerede? (takip sayfasını aç)"
+              onPress={() => {
+                const url = cargoTrackingUrl(trackingNo);
+                if (url) void Linking.openURL(url);
+              }}
+            />
+          </View>
+        ) : null}
         <TextField label="Not" value={note} onChangeText={setNote} multiline />
       </Card>
 

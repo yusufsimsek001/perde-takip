@@ -51,6 +51,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ title: 'Perde Defteri' }} />
           <Stack.Screen name="musteri/yeni" options={{ title: 'Yeni müşteri' }} />
           <Stack.Screen name="musteri/[id]" options={{ title: 'Müşteri' }} />
+          <Stack.Screen name="bildirimler" options={{ title: 'Bildirimler' }} />
           <Stack.Screen name="siparis/[id]" options={{ title: 'Sipariş' }} />
           <Stack.Screen name="tedarik/index" options={{ title: 'Tedarikçi siparişleri' }} />
           <Stack.Screen name="tedarik/[id]" options={{ title: 'Tedarikçi siparişi' }} />

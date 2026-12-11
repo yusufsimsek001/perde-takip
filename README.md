@@ -22,6 +22,8 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 
 - Müşteri sayfasında "Tedarikçi siparişleri" bölümü: tedarikçi, ne sipariş edildi, sipariş / tahmini geliş / geliş tarihi, kargo firması, takip no, not.
 - Durum: Sipariş verildi → Üretimde → Yolda → Geldi; listede tek dokunuşla bir sonraki duruma geçer.
+- Takip numarası girilen siparişte "Kargo nerede?" bağlantısı kargonun takip sayfasını açar (17TRACK, kargo firmasını numaradan tanır).
+- Biri siparişi "Yolda" (kargoya verildi) veya "Geldi" yapınca işletme sahiplerine uygulama içi bildirim gider (ana sayfadaki zil). Telefon bildirimi mağaza sürümüyle gelecek.
 - Ana sayfadaki "Tedarikçi siparişleri" ekranı tüm müşterilerin siparişlerini gösterir: bekleyenler, gecikenler (tahmini tarih geçmiş), bu hafta gelecekler, gelenler; tedarikçi, müşteri, ürün veya takip no ile arama.
 
 **Sunucu, giriş ve eşitleme:**

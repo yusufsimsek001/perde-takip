@@ -14,6 +14,7 @@ import {
 import { create } from 'zustand';
 
 import { backend } from '@/server';
+import { useNotifications } from '@/store/notifications';
 import { useSession } from '@/store/session';
 import { recordsOf, useStore } from '@/store/store';
 
@@ -122,6 +123,8 @@ async function runOnce(): Promise<void> {
         since = last;
       }
     }
+
+    void useNotifications.getState().refresh();
 
     useSyncStatus.setState({
       phase: 'idle',

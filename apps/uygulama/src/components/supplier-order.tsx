@@ -1,6 +1,7 @@
 import {
   SUPPLIER_ORDER_NEXT_ACTION,
   SUPPLIER_ORDER_STATUS_LABELS,
+  cargoTrackingUrl,
   expectedLabel,
   isLate,
   nextSupplierStatus,
@@ -8,7 +9,7 @@ import {
   type SupplierOrderStatus,
 } from '@perde/core';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Muted } from '@/components/ui';
 import { useStore } from '@/store/store';
@@ -70,6 +71,17 @@ export function SupplierOrderRow({
             Kargo: {[order.cargoCompany, order.trackingNo && `takip no ${order.trackingNo}`].filter(Boolean).join(' · ')}
           </Muted>
         ) : null}
+        {order.trackingNo && order.status !== 'arrived' ? (
+          <Pressable
+            onPress={() => {
+              const url = cargoTrackingUrl(order.trackingNo);
+              if (url) void Linking.openURL(url);
+            }}
+            hitSlop={8}
+          >
+            <Text style={styles.trackLink}>Kargo nerede? ›</Text>
+          </Pressable>
+        ) : null}
       </View>
       {canWrite && next && nextLabel ? (
         <Button
@@ -99,6 +111,7 @@ const styles = StyleSheet.create({
   supplier: { fontSize: 16, fontWeight: '700', color: colors.text },
   customer: { fontSize: 14, fontWeight: '600', color: colors.primary },
   items: { fontSize: 15, color: colors.text },
+  trackLink: { fontSize: 14, fontWeight: '700', color: colors.primary, paddingVertical: 2 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 12, fontWeight: '700' },
 });
