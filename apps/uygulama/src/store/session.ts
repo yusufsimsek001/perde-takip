@@ -22,6 +22,7 @@ interface SessionState {
   init(): () => void;
   refresh(): Promise<void>;
   signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
 }
 
 export const useSession = create<SessionState>()((set, get) => ({
@@ -72,6 +73,13 @@ export const useSession = create<SessionState>()((set, get) => ({
   async signOut() {
     if (!backend) return;
     await backend.signOut();
+    useStore.getState().resetData();
+    set({ status: 'signedOut', user: null, membership: null, branches: [] });
+  },
+
+  async deleteAccount() {
+    if (!backend) return;
+    await backend.deleteAccount();
     useStore.getState().resetData();
     set({ status: 'signedOut', user: null, membership: null, branches: [] });
   },

@@ -71,6 +71,8 @@ export interface Backend {
   /** Kayıt; e-posta onayı gerekiyorsa needsConfirmation true döner. */
   signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>;
   signOut(): Promise<void>;
+  /** Hesabı kalıcı olarak siler (sahipse ve firmada başka kimse yoksa firmanın verileriyle birlikte). */
+  deleteAccount(): Promise<void>;
 
   /** Oturumdaki kullanıcının üyeliği; üye değilse null. */
   getMembership(): Promise<Membership | null>;

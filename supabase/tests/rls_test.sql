@@ -105,6 +105,35 @@ exception when insufficient_privilege or foreign_key_violation or unique_violati
   raise notice 'geçti: başka firmanın kaydına yazamaz';
 end $$;
 
+-- 4) Hesap silme
+-- Sahip, firmada etkin başka kişi varken silemez
+select pg_temp.login('00000000-0000-0000-0000-00000000000a', 'sahip@a.com');
+do $$ begin
+  perform delete_my_account();
+  raise exception 'BAŞARISIZ: sahip ekip varken hesabını silebildi';
+exception when raise_exception then
+  if sqlerrm like 'BAŞARISIZ%' then raise; end if;
+  raise notice 'geçti: sahip ekip varken silemez';
+end $$;
+
+-- Çalışan kendi hesabını siler; aldığı ölçü firmada kalır
+select pg_temp.login('00000000-0000-0000-0000-00000000000c', 'usta@a.com');
+select delete_my_account();
+reset role;
+select pg_temp.ok((select count(*) = 0 from auth.users where email = 'usta@a.com'), 'usta hesabı silindi');
+select pg_temp.ok((select count(*) = 0 from membership where user_id = '00000000-0000-0000-0000-00000000000c'), 'usta üyeliği silindi');
+select pg_temp.ok((select count(*) = 1 from window_measurement where id = '50000000-0000-0000-0000-000000000001'), 'ustanın güncellediği pencere firmada kaldı');
+set role authenticated;
+
+-- Tek kişilik firma B: sahip silince firmanın tüm verisi gider, A etkilenmez
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'sahip@b.com');
+select delete_my_account();
+reset role;
+select pg_temp.ok((select count(*) = 0 from company where name = 'Perde B'), 'B firması silindi');
+select pg_temp.ok((select count(*) = 0 from auth.users where email = 'sahip@b.com'), 'B sahibinin hesabı silindi');
+select pg_temp.ok((select count(*) = 1 from company where name = 'Perde A'), 'A firması duruyor');
+set role authenticated;
+
 reset role;
 select pg_temp.ok((select name = 'Pencere 1' from window_measurement where id = '50000000-0000-0000-0000-000000000001'), 'A penceresi değişmedi');
 \echo 'TÜM TESTLER GEÇTİ'

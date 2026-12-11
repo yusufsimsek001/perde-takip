@@ -68,6 +68,12 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       await db.auth.signOut();
     },
 
+    async deleteAccount() {
+      check(await db.rpc('delete_my_account'));
+      // Hesap sunucuda silindi; cihazdaki oturumu da kapat (sunucu artık tanımadığı için hata verebilir).
+      await db.auth.signOut({ scope: 'local' }).catch(() => {});
+    },
+
     async getMembership() {
       const user = toUser((await db.auth.getSession()).data.session?.user);
       if (!user) return null;

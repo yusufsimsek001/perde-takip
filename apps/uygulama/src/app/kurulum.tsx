@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { DeleteAccount } from '@/components/delete-account';
 import { Button, Card, Muted, Notice, SectionTitle, TextField } from '@/components/ui';
 import { backend } from '@/server';
 import { useSession } from '@/store/session';
@@ -55,6 +56,7 @@ export default function SetupScreen() {
       </Card>
 
       <Button variant="ghost" title="Çıkış yap" onPress={() => void signOut()} />
+      <DeleteAccount />
     </ScrollView>
   );
 }
