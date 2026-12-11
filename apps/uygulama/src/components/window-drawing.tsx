@@ -11,7 +11,7 @@ import { colors } from '@/theme';
 
 /**
  * Pencere çizimi: önden görünüş (en, yükseklik, kartonpiyer yüksekliği) ve
- * üstten görünüş (kartonpiyer aralığı). Harflere dokununca ilgili alan açılır.
+ * üstten görünüş (kartonpiyer aralığı, duvardan duvara). Harflere dokununca ilgili alan açılır.
  */
 export function WindowDrawing({
   window: w,
@@ -97,9 +97,11 @@ export function WindowDrawing({
         </Svg>
       </View>
 
-      <Text style={{ fontSize: 13, color: colors.textMuted, fontWeight: '600' }}>ÜSTTEN GÖRÜNÜŞ – KARTONPİYER ARALIĞI</Text>
-      <View style={{ width: '100%', aspectRatio: 400 / 130 }}>
-        <Svg width="100%" height="100%" viewBox="0 0 400 130">
+      <Text style={{ fontSize: 13, color: colors.textMuted, fontWeight: '600' }}>
+        ÜSTTEN GÖRÜNÜŞ – KARTONPİYER VE DUVARDAN DUVARA
+      </Text>
+      <View style={{ width: '100%', aspectRatio: 400 / 160 }}>
+        <Svg width="100%" height="100%" viewBox="0 0 400 160">
           {/* Kartonpiyer (tavanda) */}
           <Line x1={10} y1={22} x2={390} y2={22} stroke={colors.drawingLine} strokeWidth={4} />
           <SvgText x={200} y={14} fontSize={11} fill={colors.textMuted} textAnchor="middle">
@@ -110,8 +112,11 @@ export function WindowDrawing({
           <SvgText x={200} y={54} fontSize={11} fill={colors.primary} textAnchor="middle">
             Korniş bu aralığa sığmalı
           </SvgText>
+          {/* Yan duvarlar */}
+          <Rect x={4} y={22} width={8} height={92} fill="#CFC6B6" stroke={colors.drawingLine} />
+          <Rect x={388} y={22} width={8} height={92} fill="#CFC6B6" stroke={colors.drawingLine} />
           {/* Pencere duvarı */}
-          <Rect x={10} y={100} width={380} height={14} fill="#CFC6B6" stroke={colors.drawingLine} />
+          <Rect x={12} y={100} width={376} height={14} fill="#CFC6B6" stroke={colors.drawingLine} />
           <Rect x={130} y={100} width={140} height={14} fill={colors.drawingGlass} stroke={colors.drawingLine} />
           <SvgText x={200} y={127} fontSize={11} fill={colors.textMuted} textAnchor="middle">
             Pencere duvarı
@@ -121,6 +126,9 @@ export function WindowDrawing({
           <Letter x={55} y={61} letter="D" {...letterProps('corniceGapLeft')} labelSide="right" />
           <Dim x1={345} y1={22} x2={345} y2={100} />
           <Letter x={345} y={61} letter="E" {...letterProps('corniceGapRight')} labelSide="left" />
+          {/* H: Duvardan duvara (yan duvardan yan duvara) */}
+          <Dim x1={12} y1={145} x2={388} y2={145} />
+          <Letter x={110} y={145} letter="H" {...letterProps('wallToWall')} labelSide="top" />
         </Svg>
       </View>
     </View>

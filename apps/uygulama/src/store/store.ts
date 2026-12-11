@@ -75,6 +75,7 @@ const MEASUREMENT_KEYS: (keyof WindowMeasurement)[] = [
   'corniceHeightRight',
   'corniceGapLeft',
   'corniceGapRight',
+  'wallToWall',
   'doorSide',
   'panels',
   'rod',
@@ -380,6 +381,7 @@ export const useStore = create<Store>()(
             corniceHeightRight: 12,
             corniceGapLeft: 20,
             corniceGapRight: 18.5,
+            wallToWall: 410,
             rod: { situation: 'none_we_install', kind: 'double', unsuitable: false, note: '' },
             note: 'Sağ taraf duvar yamuk.',
           });
@@ -399,7 +401,7 @@ export const useStore = create<Store>()(
     {
       name: 'perde-defteri-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 3,
       // v1 → v2: eşitleme alanları eklendi; mevcut yerel kayıtlar "gönderilecek" sayılır.
       migrate: (persisted, version) => {
         const s = persisted as Data;
@@ -411,6 +413,12 @@ export const useStore = create<Store>()(
             window_measurement: Object.fromEntries(Object.keys(s.windows ?? {}).map((id) => [id, true])),
           } as Data['dirty'];
           s.syncCursor = {};
+        }
+        // v2 → v3: H – duvardan duvara alanı eklendi; eski pencerelerde boş başlar.
+        if (version < 3) {
+          for (const w of Object.values(s.windows ?? {})) {
+            if (w.wallToWall === undefined) w.wallToWall = null;
+          }
         }
         return s as Store;
       },

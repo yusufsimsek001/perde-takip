@@ -130,6 +130,7 @@ const SNAKE_TO_FIELD: Record<string, string> = {
   cornice_gap_right: 'corniceGapRight',
   cornice_height_left: 'corniceHeightLeft',
   cornice_height_right: 'corniceHeightRight',
+  wall_to_wall: 'wallToWall',
 };
 
 function fieldLabel(k: string): string {
