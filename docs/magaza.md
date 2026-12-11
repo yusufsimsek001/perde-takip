@@ -43,3 +43,22 @@ Uygulama içinde satın alma düğmesi, fiyat ya da ödeme sayfasına bağlantı
 sitesinden ödenir. Apple bunu, firmaların kendi çalışanları için aldığı hizmetlerde kabul eder
 (App Review Guidelines 3.1.3(c) "Enterprise Services"); Google Play de yalnızca kullanım sunan (içeride satış
 yapmayan) uygulamaları kabul eder.
+
+## Abonelik (firma başı sabit aylık ücret)
+
+- Firma kurulduğu an **14 gün ücretsiz deneme** başlar (`company.trial_ends_at`).
+- Ödeme alındıkça `company.paid_until` ileri alınır. Kullanım, bu iki tarihten hangisi daha geçse o ana kadar sürer.
+- Süre bitince firmadaki herkes kayıtları görmeye devam eder; yeni müşteri ve ölçü girişi kapanır
+  (hem uygulamada hem veritabanında). Veriler silinmez.
+- Kullanıcılar bu tarihleri değiştiremez; yalnızca sunucu (ödeme bildirimi ya da siz) değiştirir.
+
+Web'den ödeme (iyzico) bağlanana kadar ödemeyi elle işlemek için Supabase → SQL Editor:
+
+```sql
+-- Firmaları ve sürelerini gör
+select name, trial_ends_at, paid_until from company order by created_at;
+-- Bir firmaya 1 ay ekle (süresi bitmişse bugünden, bitmemişse kaldığı yerden)
+update company
+   set paid_until = greatest(coalesce(paid_until, now()), trial_ends_at, now()) + interval '1 month'
+ where name = 'Firma Adı';
+```

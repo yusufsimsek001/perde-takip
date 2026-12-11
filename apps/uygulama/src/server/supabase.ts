@@ -24,15 +24,16 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     return res.data as T;
   };
 
-  const mapMember = (r: Record<string, any>, companyName = ''): Membership => ({
+  const mapMember = (r: Record<string, any>, company?: Record<string, any> | null): Membership => ({
     userId: r.user_id,
     companyId: r.company_id,
-    companyName,
+    companyName: company?.name ?? '',
     fullName: r.full_name,
     email: r.email ?? null,
     roles: r.roles ?? [],
     branchIds: r.branch_ids ?? [],
     active: r.active,
+    ...accessOf(company),
   });
 
   return {
@@ -78,10 +79,10 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       const user = toUser((await db.auth.getSession()).data.session?.user);
       if (!user) return null;
       const rows = check(
-        await db.from('membership').select('*, company:company_id(name)').eq('user_id', user.id).limit(1),
+        await db.from('membership').select('*, company:company_id(name, trial_ends_at, paid_until)').eq('user_id', user.id).limit(1),
       ) as Record<string, any>[];
       const r = rows[0];
-      return r ? mapMember(r, r.company?.name ?? '') : null;
+      return r ? mapMember(r, r.company) : null;
     },
 
     async createCompany(companyName, branchName, fullName) {
@@ -195,6 +196,15 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       check(await db.from('sync_conflict').update({ resolved_at: new Date().toISOString() }).eq('id', id));
     },
   };
+}
+
+/** Deneme bitişi ile ödenmiş sürenin hangisi daha geçse kullanım o ana kadar sürer. */
+function accessOf(company?: Record<string, any> | null): { accessUntil: string | null; onTrial: boolean } {
+  const trial: string | null = company?.trial_ends_at ?? null;
+  const paid: string | null = company?.paid_until ?? null;
+  if (!trial && !paid) return { accessUntil: null, onTrial: false };
+  if (paid && (!trial || new Date(paid) > new Date(trial))) return { accessUntil: paid, onTrial: false };
+  return { accessUntil: trial, onTrial: true };
 }
 
 /** Sık görülen sunucu hatalarını Türkçeye çevirir. */

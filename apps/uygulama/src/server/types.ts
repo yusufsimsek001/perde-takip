@@ -30,6 +30,10 @@ export interface Membership {
   roles: Role[];
   branchIds: string[];
   active: boolean;
+  /** Firmanın kullanım süresinin (deneme veya ödenmiş abonelik) bittiği an; bilinmiyorsa null. */
+  accessUntil: string | null;
+  /** Süre deneme süresi mi, ödenmiş abonelik mi. */
+  onTrial: boolean;
 }
 
 export interface Branch {

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
+import { SubscriptionNotice } from '@/components/subscription-notice';
 import { SyncBadge } from '@/components/sync-badge';
 import { Button, Card, Muted, Notice, TextField } from '@/components/ui';
 import { usePermissions, useSession } from '@/store/session';
@@ -47,6 +48,7 @@ export default function CustomersScreen() {
     <View style={styles.page}>
       <View style={styles.inner}>
         <Header companyName={membership?.companyName} fullName={membership?.fullName} />
+        <SubscriptionNotice compact />
         {lastConflicts > 0 ? (
           <Notice tone="warn">
             Gönderdiğiniz {lastConflicts} kayıt, siz düzenlerken başka biri tarafından da değiştirilmiş. Sizin

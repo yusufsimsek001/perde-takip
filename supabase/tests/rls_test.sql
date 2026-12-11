@@ -105,7 +105,32 @@ exception when insufficient_privilege or foreign_key_violation or unique_violati
   raise notice 'geçti: başka firmanın kaydına yazamaz';
 end $$;
 
--- 4) Hesap silme
+-- 4) Abonelik: süre bitince yazma kapanır, kullanıcı süreyi kendisi uzatamaz
+select pg_temp.ok(company_access_active(), 'yeni firma deneme süresinde');
+do $$ begin
+  update company set paid_until = now() + interval '10 years';
+  raise exception 'BAŞARISIZ: sahip ödeme tarihini değiştirebildi';
+exception when insufficient_privilege then raise notice 'geçti: sahip ödeme tarihine yazamaz';
+end $$;
+update company set name = 'Perde B';
+reset role;
+select pg_temp.ok((select paid_until is null from company where name = 'Perde B'), 'sahip ödeme tarihini kendisi değiştiremez');
+update company set trial_ends_at = now() - interval '1 day' where name = 'Perde B';
+set role authenticated;
+select pg_temp.ok(not company_access_active(), 'süresi biten firma etkin değil');
+do $$ begin
+  perform push_changes('customer', jsonb_build_array(jsonb_build_object(
+    'id', '20000000-0000-0000-0000-0000000000b9', 'name', 'Süre bitti', 'branch_id', (select id from branch limit 1))));
+  raise exception 'BAŞARISIZ: süresi biten firma yazabildi';
+exception when insufficient_privilege then raise notice 'geçti: süresi biten firma yazamaz';
+end $$;
+select pg_temp.ok((select count(*) = 1 from branch), 'süresi biten firma kayıtlarını görmeye devam eder');
+reset role;
+update company set paid_until = now() + interval '30 days' where name = 'Perde B';
+set role authenticated;
+select pg_temp.ok(company_access_active(), 'ödeme sonrası firma yeniden etkin');
+
+-- 5) Hesap silme
 -- Sahip, firmada etkin başka kişi varken silemez
 select pg_temp.login('00000000-0000-0000-0000-00000000000a', 'sahip@a.com');
 do $$ begin
