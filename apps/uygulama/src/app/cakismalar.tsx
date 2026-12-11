@@ -19,6 +19,7 @@ const TABLE_LABELS: Record<string, string> = {
   address: 'Adres',
   room: 'Oda',
   window_measurement: 'Pencere',
+  supplier_order: 'Tedarikçi siparişi',
 };
 
 /**
@@ -78,7 +79,7 @@ export default function ConflictsScreen() {
       {items.map((c) => (
         <Card key={c.id}>
           <SectionTitle>
-            {TABLE_LABELS[c.tableName] ?? c.tableName}: {String(c.serverRow.name ?? '')}
+            {TABLE_LABELS[c.tableName] ?? c.tableName}: {String(c.serverRow.name ?? c.serverRow.supplier ?? '')}
           </SectionTitle>
           <Muted>
             {new Date(c.createdAt).toLocaleString('tr-TR')} · cihazdan gelen: {String(c.clientRow.measured_by ?? '—')} ·

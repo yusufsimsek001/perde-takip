@@ -1,3 +1,4 @@
+import { isLate, isOpen, toDay } from '@perde/core';
 import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,6 +21,19 @@ export default function CustomersScreen() {
       windows: s.windows,
       settings: s.settings,
     })),
+  );
+  const supplierSummary = useStore(
+    useShallow((s) => {
+      const today = toDay(new Date());
+      let open = 0;
+      let late = 0;
+      for (const o of Object.values(s.supplierOrders)) {
+        if (o.deletedAt || !isOpen(o)) continue;
+        open++;
+        if (isLate(o, today)) late++;
+      }
+      return { open, late };
+    }),
   );
   const loadSample = useStore((s) => s.loadSample);
   const results = useMemo(() => searchCustomers(data, query), [data, query]);
@@ -73,6 +87,17 @@ export default function CustomersScreen() {
           ) : null}
         </View>
         <View style={styles.navRow}>
+          <Button
+            small
+            variant={supplierSummary.late > 0 ? 'danger' : 'secondary'}
+            title={
+              supplierSummary.late > 0
+                ? `Tedarikçi siparişleri (${supplierSummary.late} gecikti)`
+                : `Tedarikçi siparişleri${supplierSummary.open > 0 ? ` (${supplierSummary.open})` : ''}`
+            }
+            testID="supplier-orders"
+            onPress={() => router.push('/tedarik')}
+          />
           {perms.canManageTeam ? (
             <Button small variant="secondary" title="Ekip ve şubeler" onPress={() => router.push('/ekip')} />
           ) : null}

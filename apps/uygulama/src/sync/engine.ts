@@ -4,6 +4,7 @@ import {
   addressToRow,
   customerToRow,
   roomToRow,
+  supplierOrderToRow,
   windowToRow,
   type Row,
   type SyncTable,
@@ -59,6 +60,8 @@ function toRow(table: SyncTable, record: unknown): Row {
       return roomToRow(record as never);
     case 'window_measurement':
       return windowToRow(record as never);
+    case 'supplier_order':
+      return supplierOrderToRow(record as never);
   }
 }
 

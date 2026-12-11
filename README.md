@@ -11,6 +11,12 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 - Çizim üzerinde harfli ölçüler: A en, B/C yükseklik sol/sağ, D/E kartonpiyer aralığı sol/sağ (duvardan kartonpiyere yatay mesafe), F/G kartonpiyer yüksekliği sol/sağ, H duvardan duvara (pencere duvarının bir yan duvardan diğerine eni; cam balkonda isteğe bağlı).
 - Korniş durumu, aparat, katmanlar ve pile oranı, not, fotoğraf; ölçüyü alan kişi ve tarih otomatik. Eksik alan ve yamuk duvar uyarısı.
 
+**Tedarikçi siparişleri** (başka firmaya verilen siparişler):
+
+- Müşteri sayfasında "Tedarikçi siparişleri" bölümü: tedarikçi, ne sipariş edildi, sipariş / tahmini geliş / geliş tarihi, kargo firması, takip no, not.
+- Durum: Sipariş verildi → Üretimde → Yolda → Geldi; listede tek dokunuşla bir sonraki duruma geçer.
+- Ana sayfadaki "Tedarikçi siparişleri" ekranı tüm müşterilerin siparişlerini gösterir: bekleyenler, gecikenler (tahmini tarih geçmiş), bu hafta gelecekler, gelenler; tedarikçi, müşteri, ürün veya takip no ile arama.
+
 **Sunucu, giriş ve eşitleme:**
 
 - E-posta + şifre ile giriş. İlk kullanıcı firmayı kurar ve işletme sahibi olur; şube ekler, ekibi e-postayla davet eder.
