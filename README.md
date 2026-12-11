@@ -45,6 +45,10 @@ sağlayıcıya veya kendi sunucumuza geçişte yalnızca bu dosya ve `auth` fonk
 **https://yusufsimsek001.github.io/perde-takip/** (`.github/workflows/pages.yml`).
 Supabase → Authentication → URL Configuration → **Site URL** bu adres olmalı (e-posta bağlantıları buraya döner).
 
+## Mağaza (Play Store / App Store)
+
+Hesaplar, uygulama kimliği ve derleme adımları: [docs/magaza.md](docs/magaza.md).
+
 ## Klasörler
 
 | Klasör | İçerik |

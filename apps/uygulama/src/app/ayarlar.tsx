@@ -2,6 +2,10 @@ import { formatCm, parseCm } from '@perde/core';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { router } from 'expo-router';
+
+import { DeleteAccount } from '@/components/delete-account';
+import { SubscriptionNotice } from '@/components/subscription-notice';
 import { SyncBadge } from '@/components/sync-badge';
 import { Button, Card, Muted, Notice, SectionTitle, TextField } from '@/components/ui';
 import { ROLE_LABELS, backend } from '@/server';
@@ -45,6 +49,7 @@ export default function SettingsScreen() {
             {membership?.companyName} · {membership?.roles.map((r) => ROLE_LABELS[r]).join(', ')}
           </Muted>
           <Muted>Sunucu: {backend?.name}</Muted>
+          <SubscriptionNotice />
           {confirmSignOut ? (
             <>
               <Notice tone={pending > 0 ? 'danger' : 'info'}>
@@ -62,6 +67,7 @@ export default function SettingsScreen() {
           ) : (
             <Button variant="secondary" title="Çıkış yap" onPress={() => setConfirmSignOut(true)} testID="sign-out" />
           )}
+          <DeleteAccount />
         </Card>
       )}
       <Card>
@@ -83,6 +89,7 @@ export default function SettingsScreen() {
           {formatCm(settings.measurement.defaultPleatRatios.gunesik ?? null)}. Her katmanda değiştirilebilir.
         </Muted>
       </Card>
+      <Button variant="ghost" title="Gizlilik politikası" onPress={() => router.push('/gizlilik')} />
     </ScrollView>
   );
 }

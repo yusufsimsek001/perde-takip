@@ -30,6 +30,10 @@ export interface Membership {
   roles: Role[];
   branchIds: string[];
   active: boolean;
+  /** Firmanın kullanım süresinin (deneme veya ödenmiş abonelik) bittiği an; bilinmiyorsa null. */
+  accessUntil: string | null;
+  /** Süre deneme süresi mi, ödenmiş abonelik mi. */
+  onTrial: boolean;
 }
 
 export interface Branch {
@@ -71,6 +75,8 @@ export interface Backend {
   /** Kayıt; e-posta onayı gerekiyorsa needsConfirmation true döner. */
   signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>;
   signOut(): Promise<void>;
+  /** Hesabı kalıcı olarak siler (sahipse ve firmada başka kimse yoksa firmanın verileriyle birlikte). */
+  deleteAccount(): Promise<void>;
 
   /** Oturumdaki kullanıcının üyeliği; üye değilse null. */
   getMembership(): Promise<Membership | null>;

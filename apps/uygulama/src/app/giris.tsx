@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -93,6 +94,7 @@ export default function SignInScreen() {
             testID="submit"
           />
         </Card>
+        <Button variant="ghost" small title="Gizlilik politikası" onPress={() => router.push('/gizlilik')} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

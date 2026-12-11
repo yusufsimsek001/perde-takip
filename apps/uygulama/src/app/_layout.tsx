@@ -58,6 +58,8 @@ export default function RootLayout() {
           <Stack.Screen name="ekip" options={{ title: 'Ekip ve şubeler' }} />
           <Stack.Screen name="cakismalar" options={{ title: 'Çakışan ölçüler' }} />
         </Stack.Protected>
+        {/* Mağazalar gizlilik sayfasının girişsiz açılabilmesini ister. */}
+        <Stack.Screen name="gizlilik" options={{ title: 'Gizlilik politikası' }} />
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="giris" options={{ title: 'Giriş', headerShown: false }} />
         </Stack.Protected>
