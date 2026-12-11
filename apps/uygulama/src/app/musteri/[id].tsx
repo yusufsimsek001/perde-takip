@@ -1,12 +1,13 @@
-import { WINDOW_TYPE_LABELS, checkWindow, formatCmLabel, type Address } from '@perde/core';
+import { WINDOW_TYPE_LABELS, checkWindow, formatCmLabel, toDay, type Address } from '@perde/core';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
+import { SupplierOrderRow } from '@/components/supplier-order';
 import { Button, Card, Muted, SectionTitle, StatusBadge, TextField } from '@/components/ui';
 import { usePermissions } from '@/store/session';
-import { addressesOf, roomsOf, useStore, windowsOf } from '@/store/store';
+import { addressesOf, roomsOf, supplierOrdersOf, useStore, windowsOf } from '@/store/store';
 import { colors, radius, space } from '@/theme';
 
 const ROOM_SUGGESTIONS = ['Salon', 'Yatak odası', 'Çocuk odası', 'Mutfak', 'Balkon', 'Çalışma odası'];
@@ -71,7 +72,38 @@ export default function CustomerScreen() {
       ) : (
         <Button title="+ Adres ekle" variant="secondary" onPress={() => setAdding(true)} testID="add-address" />
       )}
+
+      <SupplierOrdersBlock customerId={customer.id} />
     </ScrollView>
+  );
+}
+
+function SupplierOrdersBlock({ customerId }: { customerId: string }) {
+  const orders = useStore(useShallow((s) => supplierOrdersOf(s, customerId)));
+  const canWrite = usePermissions().canWriteMeasurements;
+  const today = toDay(new Date());
+  return (
+    <Card>
+      <SectionTitle
+        right={
+          canWrite ? (
+            <Button
+              small
+              title="+ Tedarikçi siparişi"
+              testID="add-supplier-order"
+              onPress={() => router.push(`/tedarik/yeni?musteri=${customerId}`)}
+            />
+          ) : null
+        }
+      >
+        Tedarikçi siparişleri
+      </SectionTitle>
+      {orders.length === 0 ? (
+        <Muted>Bu müşteri için başka firmaya verilmiş sipariş yok.</Muted>
+      ) : (
+        orders.map((o) => <SupplierOrderRow key={o.id} order={o} today={today} canWrite={canWrite} />)
+      )}
+    </Card>
   );
 }
 

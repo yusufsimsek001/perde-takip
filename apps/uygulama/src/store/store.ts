@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   DEFAULT_SETTINGS,
+  compareSupplierOrders,
   createLayer,
   createPanel,
   createWindow,
@@ -9,7 +10,9 @@ import {
   rowToAddress,
   rowToCustomer,
   rowToRoom,
+  rowToSupplierOrder,
   rowToWindow,
+  toDay,
   type Address,
   type Customer,
   type GlassPanel,
@@ -19,6 +22,8 @@ import {
   type MeasurementSettings,
   type Room,
   type Row,
+  type SupplierOrder,
+  type SupplierOrderStatus,
   type SyncTable,
   type WindowMeasurement,
   type WindowType,
@@ -47,6 +52,7 @@ interface Data {
   addresses: Record<Id, Address>;
   rooms: Record<Id, Room>;
   windows: Record<Id, WindowMeasurement>;
+  supplierOrders: Record<Id, SupplierOrder>;
   settings: AppSettings;
   /** Sunucuya gönderilmemiş kayıtlar. */
   dirty: Record<SyncTable, Record<Id, true>>;
@@ -59,6 +65,7 @@ const EMPTY_DIRTY: Record<SyncTable, Record<Id, true>> = {
   address: {},
   room: {},
   window_measurement: {},
+  supplier_order: {},
 };
 
 function mark(d: Data['dirty'], table: SyncTable, id: Id): Data['dirty'] {
@@ -106,6 +113,14 @@ interface Actions {
   addLayer(windowId: Id, kind: LayerKind): Id;
   updateLayer(windowId: Id, layerId: Id, patch: Partial<Layer>): void;
   removeLayer(windowId: Id, layerId: Id): void;
+  addSupplierOrder(
+    customerId: Id,
+    input: Partial<Omit<SupplierOrder, 'id' | 'customerId' | 'createdAt' | 'updatedAt'>>,
+  ): Id;
+  updateSupplierOrder(id: Id, patch: Partial<Omit<SupplierOrder, 'id' | 'customerId'>>): void;
+  /** Durumu değiştirir; "Geldi" olunca geliş tarihi bugün olarak yazılır (boşsa). */
+  setSupplierOrderStatus(id: Id, status: SupplierOrderStatus): void;
+  removeSupplierOrder(id: Id): void;
   updateSettings(patch: Partial<AppSettings>): void;
   loadSample(): Id;
 
@@ -133,6 +148,8 @@ export function recordsOf(s: Data, table: SyncTable): Record<Id, { id: Id; updat
       return s.rooms;
     case 'window_measurement':
       return s.windows;
+    case 'supplier_order':
+      return s.supplierOrders;
   }
 }
 
@@ -166,6 +183,7 @@ export const useStore = create<Store>()(
         addresses: {},
         rooms: {},
         windows: {},
+        supplierOrders: {},
         settings: { userName: '', measurement: DEFAULT_SETTINGS },
         dirty: EMPTY_DIRTY,
         syncCursor: {},
@@ -312,6 +330,56 @@ export const useStore = create<Store>()(
           patchWindow(windowId, (w) => ({ layers: w.layers.filter((l) => l.id !== layerId) }));
         },
 
+        addSupplierOrder(customerId, input) {
+          const id = randomUUID();
+          const t = now();
+          const order: SupplierOrder = {
+            id,
+            customerId,
+            supplier: (input.supplier ?? '').trim(),
+            items: (input.items ?? '').trim(),
+            status: input.status ?? 'ordered',
+            orderedAt: input.orderedAt === undefined ? toDay(new Date()) : input.orderedAt,
+            expectedAt: input.expectedAt ?? null,
+            arrivedAt: input.arrivedAt ?? null,
+            cargoCompany: (input.cargoCompany ?? '').trim(),
+            trackingNo: (input.trackingNo ?? '').trim(),
+            note: (input.note ?? '').trim(),
+            createdAt: t,
+            updatedAt: t,
+          };
+          if (order.status === 'arrived' && !order.arrivedAt) order.arrivedAt = toDay(new Date());
+          set((s) => ({
+            supplierOrders: { ...s.supplierOrders, [id]: order },
+            dirty: mark(s.dirty, 'supplier_order', id),
+          }));
+          return id;
+        },
+
+        updateSupplierOrder(id, patch) {
+          set((s) => {
+            const o = s.supplierOrders[id];
+            if (!o) return s;
+            return {
+              supplierOrders: { ...s.supplierOrders, [id]: { ...o, ...patch, updatedAt: now() } },
+              dirty: mark(s.dirty, 'supplier_order', id),
+            };
+          });
+        },
+
+        setSupplierOrderStatus(id, status) {
+          const o = get().supplierOrders[id];
+          if (!o) return;
+          get().updateSupplierOrder(id, {
+            status,
+            arrivedAt: status === 'arrived' ? (o.arrivedAt ?? toDay(new Date())) : null,
+          });
+        },
+
+        removeSupplierOrder(id) {
+          get().updateSupplierOrder(id, { deletedAt: now() });
+        },
+
         updateSettings(patch) {
           set((s) => ({ settings: { ...s.settings, ...patch } }));
         },
@@ -330,6 +398,8 @@ export const useStore = create<Store>()(
                 return {
                   windows: mergePulled(s.windows, rows.map(rowToWindow), dirty, keepLocalWindowFields),
                 };
+              case 'supplier_order':
+                return { supplierOrders: mergePulled(s.supplierOrders, rows.map(rowToSupplierOrder), dirty) };
             }
           });
         },
@@ -355,6 +425,7 @@ export const useStore = create<Store>()(
             addresses: {},
             rooms: {},
             windows: {},
+            supplierOrders: {},
             dirty: EMPTY_DIRTY,
             syncCursor: {},
             settings: { ...s.settings, userName: '' },
@@ -394,6 +465,27 @@ export const useStore = create<Store>()(
           for (let i = 0; i < 4; i++) a.addPanel(w3);
           const panels = get().windows[w3]!.panels;
           panels.forEach((p, i) => a.updatePanel(w3, p.id, { width: 78, height: 165, isOpening: i === 1 }));
+          const day = (n: number) => {
+            const d = new Date();
+            d.setDate(d.getDate() + n);
+            return toDay(d);
+          };
+          a.addSupplierOrder(customerId, {
+            supplier: 'Örnek Tekstil',
+            items: 'Tül kartela 4021 beyaz, 9,6 m',
+            status: 'shipped',
+            orderedAt: day(-5),
+            expectedAt: day(1),
+            cargoCompany: 'Yurtiçi Kargo',
+            trackingNo: '1234567890',
+          });
+          a.addSupplierOrder(customerId, {
+            supplier: 'Örnek Korniş',
+            items: 'İkili korniş 330 cm',
+            status: 'in_production',
+            orderedAt: day(-10),
+            expectedAt: day(-2),
+          });
           return customerId;
         },
       };
@@ -401,7 +493,7 @@ export const useStore = create<Store>()(
     {
       name: 'perde-defteri-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 3,
+      version: 4,
       // v1 → v2: eşitleme alanları eklendi; mevcut yerel kayıtlar "gönderilecek" sayılır.
       migrate: (persisted, version) => {
         const s = persisted as Data;
@@ -419,6 +511,11 @@ export const useStore = create<Store>()(
           for (const w of Object.values(s.windows ?? {})) {
             if (w.wallToWall === undefined) w.wallToWall = null;
           }
+        }
+        // v3 → v4: tedarikçi siparişleri eklendi.
+        if (version < 4) {
+          s.supplierOrders = s.supplierOrders ?? {};
+          s.dirty = { ...EMPTY_DIRTY, ...s.dirty, supplier_order: s.dirty?.supplier_order ?? {} };
         }
         return s as Store;
       },
@@ -446,6 +543,12 @@ export function windowsOf(s: Pick<Data, 'windows'>, roomId: Id): WindowMeasureme
   return Object.values(s.windows)
     .filter((w) => w.roomId === roomId && !w.deletedAt)
     .sort((a, b) => a.order - b.order);
+}
+
+export function supplierOrdersOf(s: Pick<Data, 'supplierOrders'>, customerId: Id): SupplierOrder[] {
+  return Object.values(s.supplierOrders)
+    .filter((o) => o.customerId === customerId && !o.deletedAt)
+    .sort(compareSupplierOrders);
 }
 
 /** Türkçe karakterlere duyarsız arama için normalleştirme. */

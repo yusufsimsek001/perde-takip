@@ -13,8 +13,9 @@ import type {
   Rod,
   Bracket,
 } from './model';
+import { SUPPLIER_ORDER_STATUSES, type SupplierOrder, type SupplierOrderStatus } from './supplier';
 
-export const SYNC_TABLES = ['customer', 'address', 'room', 'window_measurement'] as const;
+export const SYNC_TABLES = ['customer', 'address', 'room', 'window_measurement', 'supplier_order'] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 
 export type Row = Record<string, unknown>;
@@ -93,6 +94,24 @@ export function windowToRow(w: WindowMeasurement): Row {
     measured_at: w.measuredAt,
     deleted_at: w.deletedAt ?? null,
     // Fotoğraflar şimdilik yalnızca cihazda; dosya yükleme sonraki adımda.
+  };
+}
+
+export function supplierOrderToRow(o: SupplierOrder): Row {
+  return {
+    id: o.id,
+    base_version: o.version ?? null,
+    customer_id: o.customerId,
+    supplier: o.supplier,
+    items: o.items,
+    status: o.status,
+    ordered_at: o.orderedAt,
+    expected_at: o.expectedAt,
+    arrived_at: o.arrivedAt,
+    cargo_company: o.cargoCompany,
+    tracking_no: o.trackingNo,
+    note: o.note,
+    deleted_at: o.deletedAt ?? null,
   };
 }
 
@@ -183,6 +202,30 @@ export function rowToWindow(r: Row): WindowMeasurement {
   };
 }
 
+export function rowToSupplierOrder(r: Row): SupplierOrder {
+  const status = SUPPLIER_ORDER_STATUSES.includes(r.status as SupplierOrderStatus)
+    ? (r.status as SupplierOrderStatus)
+    : 'ordered';
+  const day = (v: unknown) => (typeof v === 'string' && v !== '' ? v.slice(0, 10) : null);
+  return {
+    id: str(r.id),
+    customerId: str(r.customer_id),
+    supplier: str(r.supplier),
+    items: str(r.items),
+    status,
+    orderedAt: day(r.ordered_at),
+    expectedAt: day(r.expected_at),
+    arrivedAt: day(r.arrived_at),
+    cargoCompany: str(r.cargo_company),
+    trackingNo: str(r.tracking_no),
+    note: str(r.note),
+    createdAt: str(r.created_at),
+    updatedAt: str(r.updated_at),
+    deletedAt: (r.deleted_at as string | null) ?? null,
+    version: optVersion(r.version),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Birleştirme
 // ---------------------------------------------------------------------------
@@ -215,4 +258,4 @@ export function keepLocalWindowFields(local: WindowMeasurement, server: WindowMe
 }
 
 /** Gönderim sırası: üst kayıt önce (yabancı anahtarlar için). */
-export const PUSH_ORDER: SyncTable[] = ['customer', 'address', 'room', 'window_measurement'];
+export const PUSH_ORDER: SyncTable[] = ['customer', 'address', 'room', 'window_measurement', 'supplier_order'];
