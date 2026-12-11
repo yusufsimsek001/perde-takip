@@ -14,8 +14,25 @@ import type {
   Bracket,
 } from './model';
 import { SUPPLIER_ORDER_STATUSES, type SupplierOrder, type SupplierOrderStatus } from './supplier';
+import {
+  PAYMENT_METHODS,
+  PAYMENT_PLANS,
+  type OrderLine,
+  type Payment,
+  type PaymentMethod,
+  type PaymentPlan,
+  type SalesOrder,
+} from './sales';
 
-export const SYNC_TABLES = ['customer', 'address', 'room', 'window_measurement', 'supplier_order'] as const;
+export const SYNC_TABLES = [
+  'customer',
+  'address',
+  'room',
+  'window_measurement',
+  'supplier_order',
+  'sales_order',
+  'payment',
+] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 
 export type Row = Record<string, unknown>;
@@ -112,6 +129,38 @@ export function supplierOrderToRow(o: SupplierOrder): Row {
     tracking_no: o.trackingNo,
     note: o.note,
     deleted_at: o.deletedAt ?? null,
+  };
+}
+
+export function salesOrderToRow(o: SalesOrder): Row {
+  return {
+    id: o.id,
+    base_version: o.version ?? null,
+    customer_id: o.customerId,
+    title: o.title,
+    order_date: o.orderDate,
+    lines: o.lines,
+    discount: o.discount,
+    payment_plan: o.paymentPlan,
+    due_date: o.dueDate,
+    installments: o.installments,
+    note: o.note,
+    deleted_at: o.deletedAt ?? null,
+  };
+}
+
+export function paymentToRow(p: Payment): Row {
+  return {
+    id: p.id,
+    base_version: p.version ?? null,
+    sales_order_id: p.salesOrderId,
+    customer_id: p.customerId,
+    amount: p.amount,
+    method: p.method,
+    paid_at: p.paidAt,
+    is_deposit: p.isDeposit,
+    note: p.note,
+    deleted_at: p.deletedAt ?? null,
   };
 }
 
@@ -226,6 +275,46 @@ export function rowToSupplierOrder(r: Row): SupplierOrder {
   };
 }
 
+const dayOf = (v: unknown) => (typeof v === 'string' && v !== '' ? v.slice(0, 10) : null);
+
+export function rowToSalesOrder(r: Row): SalesOrder {
+  const plan = PAYMENT_PLANS.includes(r.payment_plan as PaymentPlan) ? (r.payment_plan as PaymentPlan) : null;
+  return {
+    id: str(r.id),
+    customerId: str(r.customer_id),
+    title: str(r.title),
+    orderDate: dayOf(r.order_date),
+    lines: Array.isArray(r.lines) ? (r.lines as OrderLine[]) : [],
+    discount: num(r.discount),
+    paymentPlan: plan,
+    dueDate: dayOf(r.due_date),
+    installments: num(r.installments),
+    note: str(r.note),
+    createdAt: str(r.created_at),
+    updatedAt: str(r.updated_at),
+    deletedAt: (r.deleted_at as string | null) ?? null,
+    version: optVersion(r.version),
+  };
+}
+
+export function rowToPayment(r: Row): Payment {
+  const method = PAYMENT_METHODS.includes(r.method as PaymentMethod) ? (r.method as PaymentMethod) : 'cash';
+  return {
+    id: str(r.id),
+    salesOrderId: str(r.sales_order_id),
+    customerId: str(r.customer_id),
+    amount: Number(r.amount ?? 0),
+    method,
+    paidAt: dayOf(r.paid_at),
+    isDeposit: r.is_deposit === true,
+    note: str(r.note),
+    createdAt: str(r.created_at),
+    updatedAt: str(r.updated_at),
+    deletedAt: (r.deleted_at as string | null) ?? null,
+    version: optVersion(r.version),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Birleştirme
 // ---------------------------------------------------------------------------
@@ -258,4 +347,12 @@ export function keepLocalWindowFields(local: WindowMeasurement, server: WindowMe
 }
 
 /** Gönderim sırası: üst kayıt önce (yabancı anahtarlar için). */
-export const PUSH_ORDER: SyncTable[] = ['customer', 'address', 'room', 'window_measurement', 'supplier_order'];
+export const PUSH_ORDER: SyncTable[] = [
+  'customer',
+  'address',
+  'room',
+  'window_measurement',
+  'supplier_order',
+  'sales_order',
+  'payment',
+];

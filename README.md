@@ -11,6 +11,13 @@ Tek kod tabanından web, tablet ve telefon (Expo / React Native + TypeScript).
 - Çizim üzerinde harfli ölçüler: A en, B/C yükseklik sol/sağ, D/E kartonpiyer aralığı sol/sağ (duvardan kartonpiyere yatay mesafe), F/G kartonpiyer yüksekliği sol/sağ, H duvardan duvara (pencere duvarının bir yan duvardan diğerine eni; cam balkonda isteğe bağlı).
 - Korniş durumu, aparat, katmanlar ve pile oranı, not, fotoğraf; ölçüyü alan kişi ve tarih otomatik. Eksik alan ve yamuk duvar uyarısı.
 
+**Müşteri siparişleri, fiyat ve ödeme:**
+
+- Müşteri sayfasında "Siparişler": her siparişin toplamı, kaporası, ödenen ve kalan tutarı; birden çok siparişte müşterinin toplam kalan borcu.
+- Kalemler hızlı düğmelerle eklenir (Tül, Fon, Stor, Zebra, Plise, Jaluzi, Halı, Korniş, Aksesuar, Montaj). Fiyatlama şekli: metre × pile, metrekare, metre, adet. Satıcı miktarı elle girer; en × pile veya en × boy yazılırsa miktar hesaplanır. Tutar = miktar × birim fiyat (TL, KDV dahil); siparişte indirim.
+- Ödeme şekli: peşin, kredi kartı, vadeli (taksit sayısı, vade tarihi; vade geçince uyarı). Alınan her ödeme ayrı yazılır (nakit, kart, havale/EFT; kapora işareti); kalan otomatik hesaplanır.
+- Siparişi sahip, satış, usta; ödemeyi sahip, satış, muhasebe yazar.
+
 **Tedarikçi siparişleri** (başka firmaya verilen siparişler):
 
 - Müşteri sayfasında "Tedarikçi siparişleri" bölümü: tedarikçi, ne sipariş edildi, sipariş / tahmini geliş / geliş tarihi, kargo firması, takip no, not.

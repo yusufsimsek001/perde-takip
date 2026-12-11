@@ -1,4 +1,15 @@
-import { WINDOW_TYPE_LABELS, checkWindow, formatCmLabel, toDay, type Address } from '@perde/core';
+import {
+  PAYMENT_PLAN_LABELS,
+  WINDOW_TYPE_LABELS,
+  checkWindow,
+  formatCmLabel,
+  formatDay,
+  formatTL,
+  orderBalance,
+  toDay,
+  type Address,
+  type SalesOrder,
+} from '@perde/core';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,7 +18,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { SupplierOrderRow } from '@/components/supplier-order';
 import { Button, Card, Muted, SectionTitle, StatusBadge, TextField } from '@/components/ui';
 import { usePermissions } from '@/store/session';
-import { addressesOf, roomsOf, supplierOrdersOf, useStore, windowsOf } from '@/store/store';
+import { addressesOf, paymentsOf, roomsOf, salesOrdersOf, supplierOrdersOf, useStore, windowsOf } from '@/store/store';
 import { colors, radius, space } from '@/theme';
 
 const ROOM_SUGGESTIONS = ['Salon', 'Yatak odası', 'Çocuk odası', 'Mutfak', 'Balkon', 'Çalışma odası'];
@@ -46,6 +57,8 @@ export default function CustomerScreen() {
         <Muted>KVKK onayı: {customer.kvkkConsent ? 'Var' : 'Yok'}</Muted>
       </Card>
 
+      <SalesOrdersBlock customerId={customer.id} />
+
       {addresses.map((a) => (
         <AddressBlock key={a.id} address={a} />
       ))}
@@ -75,6 +88,85 @@ export default function CustomerScreen() {
 
       <SupplierOrdersBlock customerId={customer.id} />
     </ScrollView>
+  );
+}
+
+function SalesOrdersBlock({ customerId }: { customerId: string }) {
+  const orders = useStore(useShallow((s) => salesOrdersOf(s, customerId)));
+  const allPayments = useStore((s) => s.payments);
+  const addOrder = useStore((s) => s.addSalesOrder);
+  const canWrite = usePermissions().canWriteMeasurements;
+  const balances = orders.map((o) => orderBalance(o, paymentsOf({ payments: allPayments }, o.id)));
+  const totalRemaining = balances.reduce((s, b) => s + b.remaining, 0);
+  return (
+    <Card>
+      <SectionTitle
+        right={
+          canWrite ? (
+            <Button
+              small
+              title="+ Yeni sipariş"
+              testID="add-sales-order"
+              onPress={() => router.push(`/siparis/${addOrder(customerId)}`)}
+            />
+          ) : null
+        }
+      >
+        Siparişler
+      </SectionTitle>
+      {orders.length === 0 ? <Muted>Bu müşterinin siparişi yok.</Muted> : null}
+      {orders.map((o, i) => (
+        <SalesOrderRow key={o.id} order={o} balance={balances[i]!} />
+      ))}
+      {orders.length > 1 ? (
+        <View style={styles.orderSum}>
+          <Text style={styles.windowName}>Müşterinin toplam kalan borcu</Text>
+          <Text style={[styles.amount, { color: totalRemaining > 0 ? colors.danger : colors.ok }]}>
+            {formatTL(Math.max(0, totalRemaining))}
+          </Text>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function SalesOrderRow({ order, balance }: { order: SalesOrder; balance: ReturnType<typeof orderBalance> }) {
+  const paid = balance.total > 0 && balance.remaining <= 0;
+  return (
+    <Pressable style={styles.windowRow} onPress={() => router.push(`/siparis/${order.id}`)} testID={`sales-order-${order.id}`}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.windowName}>{order.title || 'Sipariş'}</Text>
+        <Muted>
+          {[
+            formatDay(order.orderDate),
+            `${order.lines.length} kalem`,
+            order.paymentPlan ? PAYMENT_PLAN_LABELS[order.paymentPlan] : null,
+            order.paymentPlan === 'installment' && order.dueDate ? `vade ${formatDay(order.dueDate)}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Muted>
+        <Muted>
+          Toplam {formatTL(balance.total)}
+          {balance.deposit > 0 ? ` · kapora ${formatTL(balance.deposit)}` : ''}
+          {balance.paid > balance.deposit ? ` · ödenen ${formatTL(balance.paid)}` : ''}
+        </Muted>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        {paid ? (
+          <View style={[styles.pill, { backgroundColor: colors.okSoft }]}>
+            <Text style={[styles.pillText, { color: colors.ok }]}>Ödendi</Text>
+          </View>
+        ) : (
+          <>
+            <Muted>Kalan</Muted>
+            <Text style={[styles.amount, { color: balance.remaining > 0 ? colors.danger : colors.text }]}>
+              {formatTL(balance.remaining)}
+            </Text>
+          </>
+        )}
+      </View>
+    </Pressable>
   );
 }
 
@@ -234,4 +326,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   windowName: { fontSize: 15, fontWeight: '600', color: colors.text },
+  amount: { fontSize: 17, fontWeight: '800' },
+  orderSum: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, paddingTop: space.sm },
+  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  pillText: { fontSize: 13, fontWeight: '700' },
 });

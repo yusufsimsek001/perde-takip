@@ -4,6 +4,8 @@ import {
   addressToRow,
   customerToRow,
   roomToRow,
+  paymentToRow,
+  salesOrderToRow,
   supplierOrderToRow,
   windowToRow,
   type Row,
@@ -62,6 +64,10 @@ function toRow(table: SyncTable, record: unknown): Row {
       return windowToRow(record as never);
     case 'supplier_order':
       return supplierOrderToRow(record as never);
+    case 'sales_order':
+      return salesOrderToRow(record as never);
+    case 'payment':
+      return paymentToRow(record as never);
   }
 }
 

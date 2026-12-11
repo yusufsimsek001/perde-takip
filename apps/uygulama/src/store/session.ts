@@ -96,6 +96,8 @@ export interface Permissions {
   canWriteMeasurements: boolean;
   canManageTeam: boolean;
   canSeeConflicts: boolean;
+  /** Ödeme (tahsilat) yazabilir mi: sahip, satış, muhasebe. */
+  canWritePayments: boolean;
   /** Firmanın kullanım süresi bitti mi (bitince kayıtlar yalnızca görüntülenir). */
   accessExpired: boolean;
 }
@@ -107,13 +109,14 @@ export function isAccessExpired(m: Membership | null, now = Date.now()): boolean
 
 export function permissionsOf(status: SessionStatus, m: Membership | null): Permissions {
   if (status === 'local') {
-    return { canReadCustomers: true, canWriteMeasurements: true, canManageTeam: false, canSeeConflicts: false, accessExpired: false };
+    return { canReadCustomers: true, canWriteMeasurements: true, canManageTeam: false, canSeeConflicts: false, canWritePayments: true, accessExpired: false };
   }
   return {
     canReadCustomers: hasAny(m?.roles, ['owner', 'sales', 'installer', 'accounting']),
     canWriteMeasurements: hasAny(m?.roles, ['owner', 'sales', 'installer']) && !isAccessExpired(m),
     canManageTeam: hasAny(m?.roles, ['owner']),
     canSeeConflicts: hasAny(m?.roles, ['owner', 'sales']),
+    canWritePayments: hasAny(m?.roles, ['owner', 'sales', 'accounting']) && !isAccessExpired(m),
     accessExpired: isAccessExpired(m),
   };
 }

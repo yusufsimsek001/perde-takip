@@ -7,4 +7,4 @@ db="${PGDATABASE:-perde_test}"
 dropdb --if-exists "$db" && createdb "$db"
 migrations=()
 for f in "$here"/../migrations/*.sql; do migrations+=(-f "$f"); done
-psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/auth_stub.sql" "${migrations[@]}" -f "$here/rls_test.sql" -f "$here/supplier_order_test.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/auth_stub.sql" "${migrations[@]}" -f "$here/rls_test.sql" -f "$here/supplier_order_test.sql" -f "$here/sales_order_test.sql"
